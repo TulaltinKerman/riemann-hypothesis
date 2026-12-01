@@ -1,4 +1,4 @@
-name: Verify the truncated valuation criterion
+name: Measure the determinant valuation proof
 on:
   push:
     branches: [verify-ellval-zero-criterion]
@@ -33,10 +33,31 @@ jobs:
           rc=0
           python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
           case "$rc" in 0|3|4) ;; *) exit "$rc" ;; esac
-      - name: Check the new lemma and both uses
+      - name: Build the dependencies for the determinant estimate
+        run: lake build +New.Congruences.GaloisRepresentations.RowsAndColumnsFromLabels
+      - name: Count heartbeats for the old and new determinant proof
+        shell: bash
         run: |
-          lake build +Lib.General.NumberTheory.PadicLimitsValuation
-          lake env lean src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean
-          lake env lean src/New/Congruences/Selmer/LValueSystems.lean
-      - name: Build the project
-        run: lake build
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import subprocess
+
+          path = pathlib.Path("src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean")
+          decl = "lemma ellVal_det_sub_one_le_card_mul "
+          for label, ref in [("before", "refs/ci/cache-baseline"), ("after", "HEAD")]:
+              source = subprocess.check_output(["git", "show", f"{ref}:{path}"], text=True)
+              if source.count(decl) != 1 or not source.startswith("module\n"):
+                  raise RuntimeError("Could not locate module header or target declaration")
+              pos = source.rindex("/--", 0, source.index(decl))
+              annotated = source[:pos] + "#count_heartbeats in\n" + source[pos:]
+              path.write_text(annotated.replace("module\n", "module\nimport Mathlib.Util.CountHeartbeats\n", 1))
+              proc = subprocess.run(["lake", "env", "lean", "-j1", str(path)],
+                                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              print(proc.stdout, flush=True)
+              proc.check_returncode()
+              counts = re.findall(r"Used (\d+) heartbeats", proc.stdout)
+              if len(counts) != 1:
+                  raise RuntimeError(f"Expected exactly one heartbeat report, found {counts}")
+              print(f"{label} ellVal_det_sub_one_le_card_mul: {counts[0]} heartbeats", flush=True)
+          PY
