@@ -1,0 +1,102 @@
+name: Look for unused private proofs and library matches
+on:
+  push:
+    branches: [audit-lean-proof-reuse-dec02]
+    paths: [.github/workflows/audit-lean-proof-reuse.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PROJECT: 97323654ff7aca0fcee380b32191a90f7a3cd228
+      MATHLIB: 31ce06eaadf4a200c0e1407c5f10953cf606b8f8
+      TAUCETI: 2a9233e5be32675476ae438bef6f6dd4ba93eb64
+    steps:
+      - name: Compare the checked-in Lean sources at their pinned revisions
+        run: |
+          python3 - <<'PY'
+          import collections
+          import json
+          import pathlib
+          import re
+          import subprocess
+          import tarfile
+          
+          import os
+          
+          source = (os.environ["PROJECT"], os.environ["MATHLIB"], os.environ["TAUCETI"])
+          repos = ("leanprover-community/riemann-hypothesis", "leanprover-community/mathlib4", "TauCetiProject/TauCeti")
+          roots = ("src/", "Mathlib/", "TauCeti/")
+          decl = re.compile(r"^(?P<mods>(?:@\[[^\]]*\]\s*)?(?:(?:public|protected|private|noncomputable|nonrec|unsafe)\s+)*)"
+                            r"(?:lemma|theorem)\s+(?P<name>[\w.'₀-₉]+)")
+          word = re.compile(r"[\w']+")
+          def files(repo, ref, root):
+              f = pathlib.Path(os.environ["RUNNER_TEMP"]) / (ref + ".tgz")
+              subprocess.run(["curl","-fsSL","--retry","3","--max-time","600",
+                              "https://codeload.github.com/" + repo + "/tar.gz/" + ref,"-o",str(f)],check=True)
+              with tarfile.open(f, "r|gz") as tar:
+                  for info in tar:
+                      path = info.name.partition("/")[2]
+                      if info.isfile() and path.startswith(root) and path.endswith(".lean"):
+                          yield path, tar.extractfile(info).read().decode("utf-8")
+              f.unlink()
+          
+          def declarations(body):
+              lines = body.splitlines()
+              for i,line in enumerate(lines):
+                  d = decl.match(line)
+                  if not d: continue
+                  j = i
+                  while j < len(lines) and j < i+52 and ":=" not in lines[j]: j += 1
+                  if j >= len(lines) or ":=" not in lines[j]: continue
+                  statement = " ".join(s.strip() for s in lines[i:j+1]).partition(":=")[0]
+                  p = j + 1
+                  while p < len(lines) and (lines[p].startswith((" ","\t")) or lines[p].startswith("|") or not lines[p].strip()): p += 1
+                  proof = [s.strip() for s in lines[j+1:p] if s.strip() and not s.lstrip().startswith("--")]
+                  yield d["name"],d["mods"],i+1,statement,proof
+          
+          def words(s):
+              return set(w for w in word.findall(s) if len(w)>2 and w not in {"lemma","theorem","private","public","protected","Type","fun","Prop"})
+          
+          candidate = {}
+          all_local = []
+          private = []
+          for path, code in files(repos[0], source[0], roots[0]):
+              freq = collections.Counter(word.findall(code))
+              for name,mods,line,statement,proof in declarations(code):
+                  leaf = name.split(".")[-1]
+                  if "private" in mods and freq[leaf] == 1:
+                      private.append((len(proof), path, line, name, statement[:220]))
+                  if len(leaf)<8 or "_" not in leaf or len(proof)<3: continue
+                  if any(leaf.startswith(t) for t in ("inst","map_apply","coe_apply")): continue
+                  tokens = words(statement) - {leaf}
+                  entry = (path,line,name,statement,proof,tokens)
+                  all_local.append(entry)
+                  candidate.setdefault(leaf,[])
+          
+          for repo,ref,root in zip(repos[1:],source[1:],roots[1:]):
+              for path,code in files(repo,ref,root):
+                  for name,mods,line,statement,proof in declarations(code):
+                      leaf=name.split(".")[-1]
+                      if leaf in candidate and "private" not in mods:
+                          candidate[leaf].append((path,line,name,statement,words(statement)-{leaf}))
+          
+          hits=[]
+          for path,line,name,stmt,proof,tokens in all_local:
+              leaf = name.split(".")[-1]
+              for dp,dl,dn,ds,ts in candidate[leaf]:
+                  overlap = len(ts & tokens)
+                  union = max(1,len(ts | tokens))
+                  sim = overlap/union
+                  if overlap<1: continue
+                  score = 4*sim + 0.07*min(len(leaf),48) + 0.03*min(len(proof),22) + (0.23 if dp.startswith("TauCeti/") else 0)
+                  hits.append((round(score,2),len(proof),path,line,name,dp,dl,dn))
+          print("PRIVATE_COUNT", len(private))
+          for item in sorted(private,reverse=True)[:65]:
+              print("PRIVATE_CAND",json.dumps(item, ensure_ascii=False))
+          print("UPSTREAM_COUNT",len(hits))
+          for item in sorted(hits,reverse=True)[:95]:
+              print("UPSTREAM_CAND",json.dumps(item, ensure_ascii=False))
+          PY
