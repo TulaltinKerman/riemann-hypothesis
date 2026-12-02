@@ -1,0 +1,55 @@
+name: Count Lean source lines at two published revisions
+on:
+  push:
+    branches: [count-lean-lines-dec02]
+    paths: [.github/workflows/count-lean-lines.yml]
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ORIGINAL: 40e56bab026552e089d7afcfeff08d2defb9c005
+      CURRENT_MAIN: 97323654ff7aca0fcee380b32191a90f7a3cd228
+    steps:
+      - name: Count tracked Lean files in the GitHub source archives
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import subprocess
+          import tarfile
+
+          repo = "leanprover-community/riemann-hypothesis"
+          tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          for ref in ("ORIGINAL", "CURRENT_MAIN"):
+              revision = os.environ[ref]
+              archive = tmp / (revision + ".tar.gz")
+              subprocess.run([
+                  "curl", "--fail", "--silent", "--show-error", "--location",
+                  "--retry", "3", "--max-time", "600", "--output", str(archive),
+                  f"https://codeload.github.com/{repo}/tar.gz/{revision}"
+              ], check=True)
+              totals = {scope: dict(files=0, lines=0, nonblank=0)
+                        for scope in ("all", "src")}
+              with tarfile.open(archive, "r|gz") as tar:
+                  for member in tar:
+                      if not member.isfile() or not member.name.endswith(".lean"):
+                          continue
+                      path = member.name.partition("/")[2]
+                      data = tar.extractfile(member).read()
+                      lines = data.count(b"\n") + int(bool(data) and not data.endswith(b"\n"))
+                      nonblank = sum(bool(line.strip()) for line in data.split(b"\n"))
+                      scopes = ("all", "src") if path.startswith("src/") else ("all",)
+                      for scope in scopes:
+                          totals[scope]["files"] += 1
+                          totals[scope]["lines"] += lines
+                          totals[scope]["nonblank"] += nonblank
+              if totals["src"]["files"] == 0:
+                  raise RuntimeError("No Lean source files found under src/")
+              print("LEAN_LINE_COUNT " + json.dumps(
+                  dict(ref=ref, sha=revision, counts=totals)), flush=True)
+              archive.unlink()
+          PY
