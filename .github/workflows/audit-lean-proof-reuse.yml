@@ -60,6 +60,14 @@ jobs:
           def words(s):
               return set(w for w in word.findall(s) if len(w)>2 and w not in {"lemma","theorem","private","public","protected","Type","fun","Prop"})
           
+          def windows(pr):
+              for i in range(len(pr)-2):
+                  w = " ".join(pr[i:i+3])
+                  if len(w)<100 or not re.search(r"\w{3,}[_\.]\w{3,}",w): continue
+                  key = re.sub(r"(?<![\w.])(?:h\w*|[A-Za-zα-ωΑ-Ω](?:[₀-₉']*))(?![\w'])","?",w)
+                  yield i, re.sub(r"\s+"," ",key)
+          blocks = collections.defaultdict(list)
+          clones = {}
           candidate = {}
           all_local = []
           private = []
@@ -69,6 +77,9 @@ jobs:
                   leaf = name.split(".")[-1]
                   if "private" in mods and freq[leaf] == 1:
                       private.append((len(proof), path, line, name, statement[:220]))
+                  if len(proof)>=4:
+                      for step,key in windows(proof):
+                          blocks[key].append((path,line,name,step))
                   if len(leaf)<8 or "_" not in leaf or len(proof)<3: continue
                   if any(leaf.startswith(t) for t in ("inst","map_apply","coe_apply")): continue
                   tokens = words(statement) - {leaf}
@@ -80,6 +91,14 @@ jobs:
               for path,code in files(repo,ref,root):
                   for name,mods,line,statement,proof in declarations(code):
                       leaf=name.split(".")[-1]
+                      if len(proof)>=4 and "private" not in mods:
+                          for step,key in windows(proof):
+                              for pp,ln,nn,ss in blocks.get(key,[]):
+                                  item = (pp,ln,nn,path,line,name)
+                                  score,previous = clones.get(item,(0, set()))
+                                  if ss not in previous:
+                                      previous.add(ss)
+                                      clones[item]=(score+1,previous)
                       if leaf in candidate and "private" not in mods:
                           candidate[leaf].append((path,line,name,statement,words(statement)-{leaf}))
           
@@ -97,6 +116,16 @@ jobs:
           for item in sorted(private,reverse=True)[:65]:
               print("PRIVATE_CAND",json.dumps(item, ensure_ascii=False))
           print("UPSTREAM_COUNT",len(hits))
-          for item in sorted(hits,reverse=True)[:95]:
+          seen=set()
+          for item in sorted(hits,reverse=True):
+              if item[2:5] in seen: continue
+              seen.add(item[2:5])
+              if len(seen)>105: break
               print("UPSTREAM_CAND",json.dumps(item, ensure_ascii=False))
+          seen=set()
+          for item,(score,steps) in sorted(clones.items(),key=lambda row:-row[1][0]):
+              if item[:3] in seen: continue
+              seen.add(item[:3])
+              if len(seen)>70: break
+              print("PROOF_MATCH",json.dumps([score,*item], ensure_ascii=False))
           PY
