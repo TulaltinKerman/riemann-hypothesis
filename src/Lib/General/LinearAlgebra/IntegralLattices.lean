@@ -555,6 +555,11 @@ lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
 
+/-- The integral left inverse of a primitive matrix is also a left inverse over the ambient ring. -/
+lemma IsPrimitiveMatrix.hasLeftInv {O : Subring R} {X : Matrix n k R}
+    (hX : IsPrimitiveMatrix O X) : HasLeftInv X :=
+  hX.2.imp fun _ hL ↦ hL.2
+
 /-- Selecting distinct columns preserves primitivity. The matching rows of an integral left
 inverse give an integral left inverse of the selected columns. -/
 lemma IsPrimitiveMatrix.submatrix_cols {j : Type*} [DecidableEq j] {O : Subring R}
