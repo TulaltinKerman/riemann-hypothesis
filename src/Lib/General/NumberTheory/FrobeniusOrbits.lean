@@ -242,6 +242,15 @@ lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [A
     Function.minimalPeriod_iterate_eq_div_gcd Module.finrank_pos.ne',
     minimalPeriod_frobenius_of_root hP hxP]
 
+/-- At a point of positive minimal period `d`, two iterates agree exactly when their indices
+are congruent modulo `d`. -/
+private lemma iterate_eq_iterate_iff_modEq {α : Type*} {f : α → α} {x : α} {d : ℕ}
+    (h_period : Function.minimalPeriod f x = d) (hd : 0 < d) (a b : ℕ) :
+    f^[a] x = f^[b] x ↔ a ≡ b [MOD d] := by
+  subst d
+  simpa only [Function.iterate_mod_minimalPeriod_eq] using
+    Function.iterate_eq_iterate_iff_of_lt_minimalPeriod (Nat.mod_lt a hd) (Nat.mod_lt b hd)
+
 section IrreducibleRoot
 
 variable {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
@@ -251,30 +260,21 @@ include hP hx
 `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo the degree of `P`. -/
 lemma root_pow_card_pow_eq_iff_modEq {a b : ℕ} :
     x ^ Nat.card k ^ a = x ^ Nat.card k ^ b ↔ a ≡ b [MOD P.natDegree] := by
-  let frobenius : K → K := fun y ↦ y ^ Nat.card k
-  have h_period : Function.minimalPeriod frobenius x = P.natDegree :=
-    minimalPeriod_frobenius_of_root hP hx
-  have h_pos : 0 < Function.minimalPeriod frobenius x := h_period.symm ▸ hP.natDegree_pos
-  have h_eq : frobenius^[a] x = frobenius^[b] x ↔ a ≡ b [MOD P.natDegree] := by
-    change frobenius^[a] x = frobenius^[b] x ↔ a % P.natDegree = b % P.natDegree
-    rw [← h_period, ← Function.iterate_mod_minimalPeriod_eq (n := a),
-      ← Function.iterate_mod_minimalPeriod_eq (n := b)]
-    exact Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
-      (Nat.mod_lt _ h_pos) (Nat.mod_lt _ h_pos)
-  simpa only [frobenius, pow_iterate] using h_eq
+  simpa only [pow_iterate] using
+    iterate_eq_iterate_iff_modEq (minimalPeriod_frobenius_of_root hP hx) hP.natDegree_pos a b
 
 /-- Let `P` be irreducible of degree `d` over a finite field with `q` elements and `x` a root of `P`
 in `K`. The roots of `P` in `K`, with multiplicity, are `x, x^q, …, x^(q^(d-1))`. -/
 lemma aroots_eq_frobenius_orbit :
     P.aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range P.natDegree) := by
   -- The `x^(q^i)` are roots, being images of `x` under powers of Frobenius; those with `i < d` are
-  -- distinct by `root_pow_card_pow_eq_iff_modEq`. So they are all the roots.
+  -- distinct because a periodic orbit has no repetitions. So they are all the roots.
   have h_root (i : ℕ) : aeval (x ^ Nat.card k ^ i) P = 0 := by
     simpa [coe_frobeniusAlgHom, hx] using aeval_algHom_apply (frobeniusAlgHom k K ^ i) x P
   have h_nodup : ((range P.natDegree).map fun i : ℕ ↦ x ^ Nat.card k ^ i).Nodup :=
-    (nodup_range P.natDegree).map_on fun a ha b hb h_eq ↦
-      ((root_pow_card_pow_eq_iff_modEq hP hx).1 h_eq).eq_of_lt_of_lt (mem_range.1 ha)
-        (mem_range.1 hb)
+    simpa only [Function.periodicOrbit_def, Cycle.nodup_coe_iff,
+      minimalPeriod_frobenius_of_root hP hx, pow_iterate] using
+      (Function.nodup_periodicOrbit (f := fun y : K ↦ y ^ Nat.card k) (x := x))
   have h_le : ((range P.natDegree).map fun i : ℕ ↦ x ^ Nat.card k ^ i) ≤ P.aroots K :=
     (le_iff_subset h_nodup).2 (by simpa [Multiset.subset_iff, hP.ne_zero] using fun i _ ↦ h_root i)
   exact (eq_of_le_of_card_le h_le (by simpa using card_roots' (P.map (algebraMap k K)))).symm
