@@ -39,13 +39,13 @@ jobs:
                   if not line.strip():
                       continue
                   if not line.startswith(" "):
-                      if len(block) >= 5:
+                      if len(block) >= 4:
                           sections.append((str(path), decl, block))
                       block = []
                       decl = line.strip()[:98]
                       continue
                   block.append((number, " ".join(line.split())))
-              if len(block) >= 5:
+              if len(block) >= 4:
                   sections.append((str(path), decl, block))
           
           def report(mode):
@@ -53,12 +53,14 @@ jobs:
               hits = defaultdict(list)
               for index, (_, _, lines) in enumerate(sections):
                   seq = [line for _, line in lines]
-                  if mode == "hypotheses":
+                  if mode != "exact":
                       seq = [re.sub(r"\bh(?:[A-Z][\w']*|_[\w']+|[a-z]\d*)\b", "@h", s) for s in seq]
+                  if mode == "variables":
+                      seq = [re.sub(r"(?<![.\w])(?!(?:rw|by|at|in|of)\b)[^\W\d_][\w'₀-₉]{0,2}(?!\w)", "@v", s) for s in seq]
                   seqs.append(seq)
-                  for i in range(len(seq)-4):
-                      part = tuple(seq[i:i+5])
-                      if sum(len(s) for s in part) >= 110:
+                  for i in range(len(seq)-3):
+                      part = tuple(seq[i:i+4])
+                      if sum(len(s) for s in part) >= 98:
                           hits[part].append((index, i))
               matches = set()
               for spots in hits.values():
@@ -66,11 +68,11 @@ jobs:
                       continue
                   for (ia, a), (ib, b) in combinations(spots, 2):
                       lhs, rhs = seqs[ia], seqs[ib]
-                      if ia == ib and abs(b-a) < 5:
+                      if ia == ib and abs(b-a) < 4:
                           continue
                       if a and b and lhs[a-1] == rhs[b-1]:
                           continue
-                      n = 5
+                      n = 4
                       while a+n < len(lhs) and b+n < len(rhs) and lhs[a+n] == rhs[b+n]:
                           n += 1
                       if ia == ib and abs(b-a) < n:
@@ -85,6 +87,6 @@ jobs:
                       left, right = sections[ia], sections[ib]
                       print("PAIR", mode, subset, n, left[0], left[2][a][0], right[0], right[2][b][0], "|", left[1], "|", right[1], "|", left[2][a][1][:100], sep="\t")
           
-          report("exact")
-          report("hypotheses")
+          report("variables")
+
           PY
