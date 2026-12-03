@@ -10,9 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
-      PROJECT: 97323654ff7aca0fcee380b32191a90f7a3cd228
+      PROJECT: cf8d57980d503952316f62ee86a46790e7d60e8c
       MATHLIB: 31ce06eaadf4a200c0e1407c5f10953cf606b8f8
-      TAUCETI: 2a9233e5be32675476ae438bef6f6dd4ba93eb64
+      TAUCETI: 1fb0789b2d6f20cffded6f99a9f4739c45dbb791
     steps:
       - name: Compare the checked-in Lean sources at their pinned revisions
         run: |
@@ -120,12 +120,35 @@ jobs:
           for item in sorted(hits,reverse=True):
               if item[2:5] in seen: continue
               seen.add(item[2:5])
-              if len(seen)>105: break
+              if len(seen)>380: break
               print("UPSTREAM_CAND",json.dumps(item, ensure_ascii=False))
           seen=set()
           for item,(score,steps) in sorted(clones.items(),key=lambda row:-row[1][0]):
               if item[:3] in seen: continue
               seen.add(item[:3])
-              if len(seen)>70: break
+              if len(seen)>260: break
               print("PROOF_MATCH",json.dumps([score,*item], ensure_ascii=False))
+          shared = collections.defaultdict(set)
+          for occurrences in blocks.values():
+              if not 2 <= len(occurrences) <= 16: continue
+              for i, (a, la, na, sa) in enumerate(occurrences):
+                  for (b, lb, nb, sb) in occurrences[i + 1:]:
+                      if (a, la) == (b, lb): continue
+                      shared[(a, la, na, b, lb, nb, sb - sa)].add(sa)
+          matches = []
+          for key, steps in shared.items():
+              start = prev = None
+              for step in sorted(steps):
+                  if prev is None or step != prev + 1:
+                      start = step
+                  length = step - start + 3
+                  if length >= 7:
+                      matches.append((length, *key[:6], start, start + key[6]))
+                  prev = step
+          seen=set()
+          for row in sorted(matches, reverse=True):
+              if row[1:7] in seen: continue
+              seen.add(row[1:7])
+              if len(seen)>320: break
+              print("LOCAL_MATCH", json.dumps(row, ensure_ascii=False))
           PY
