@@ -1,4 +1,4 @@
-name: Look for unused private proofs and library matches
+name: Check unused Lean declarations in the project sources
 on:
   push:
     branches: [audit-lean-proof-reuse-dec02]
@@ -8,147 +8,100 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     env:
       PROJECT: cf8d57980d503952316f62ee86a46790e7d60e8c
-      MATHLIB: 31ce06eaadf4a200c0e1407c5f10953cf606b8f8
-      TAUCETI: 1fb0789b2d6f20cffded6f99a9f4739c45dbb791
     steps:
-      - name: Compare the checked-in Lean sources at their pinned revisions
+      - name: Count references to declarations outside comments and strings
         run: |
           python3 - <<'PY'
           import collections
+          import io
           import json
+          import os
           import pathlib
           import re
           import subprocess
           import tarfile
           
-          import os
+          revision = os.environ["PROJECT"]
+          archive = pathlib.Path(os.environ["RUNNER_TEMP"]) / "project.tgz"
+          subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(archive),
+                          "https://codeload.github.com/leanprover-community/riemann-hypothesis/tar.gz/" + revision], check=True)
           
-          source = (os.environ["PROJECT"], os.environ["MATHLIB"], os.environ["TAUCETI"])
-          repos = ("leanprover-community/riemann-hypothesis", "leanprover-community/mathlib4", "TauCetiProject/TauCeti")
-          roots = ("src/", "Mathlib/", "TauCeti/")
-          decl = re.compile(r"^(?P<mods>(?:@\[[^\]]*\]\s*)?(?:(?:public|protected|private|noncomputable|nonrec|unsafe)\s+)*)"
+          def clean(source):
+              # Keep line numbers and token boundaries while ignoring comments and strings.
+              pattern = re.compile(r'/-|-/|--|\\.|"|\n')
+              result = list(source)
+              depth, string, line = 0, False, False
+              start = None
+              for match in pattern.finditer(source):
+                  t = match.group()
+                  if t == "\n" and line:
+                      line = False
+                  elif line:
+                      continue
+                  elif depth:
+                      if t == "/-": depth += 1
+                      if t == "-/": depth -= 1
+                  elif string:
+                      if t == '"': string = False
+                  else:
+                      if t == "/-": depth = 1
+                      if t == "--": line = True
+                      if t == '"': string = True
+                  if depth or string or line:
+                      if start is None: start = match.start()
+                  elif start is not None:
+                      for k in range(start, match.end()):
+                          if result[k] != "\n": result[k] = " "
+                      start = None
+              if start is not None:
+                  for k in range(start, len(result)):
+                      if result[k] != "\n": result[k] = " "
+              return "".join(result)
+          
+          tokens = re.compile(r"[\w'₀-₉]+")
+          decl = re.compile(r"^(?P<attrs>(?:@\[[^\]]*\]\s*)?)(?P<mods>(?:(?:public|protected|private|noncomputable|nonrec|unsafe)\s+)*)"
                             r"(?:lemma|theorem)\s+(?P<name>[\w.'₀-₉]+)")
-          word = re.compile(r"[\w']+")
-          def files(repo, ref, root):
-              f = pathlib.Path(os.environ["RUNNER_TEMP"]) / (ref + ".tgz")
-              subprocess.run(["curl","-fsSL","--retry","3","--max-time","600",
-                              "https://codeload.github.com/" + repo + "/tar.gz/" + ref,"-o",str(f)],check=True)
-              with tarfile.open(f, "r|gz") as tar:
-                  for info in tar:
-                      path = info.name.partition("/")[2]
-                      if info.isfile() and path.startswith(root) and path.endswith(".lean"):
-                          yield path, tar.extractfile(info).read().decode("utf-8")
-              f.unlink()
+          global_counts, doc_counts = collections.Counter(), collections.Counter()
+          entries = []
+          with tarfile.open(archive, "r|gz") as tar:
+              for member in tar:
+                  path = member.name.partition("/")[2]
+                  if not member.isfile() or not path.endswith((".lean", ".md")): continue
+                  raw = tar.extractfile(member).read().decode()
+                  if path.endswith(".md"):
+                      doc_counts.update(tokens.findall(raw))
+                      continue
+                  clean_body = clean(raw)
+                  local = collections.Counter(tokens.findall(clean_body))
+                  global_counts.update(local)
+                  ls, lines = clean_body.splitlines(), raw.splitlines()
+                  for i, line in enumerate(ls):
+                      d = decl.match(line)
+                      if not d: continue
+                      name = d["name"].split(".")[-1]
+                      if local[name] != 1: continue
+                      prev = i - 1
+                      while prev >= 0 and not ls[prev].strip(): prev -= 1
+                      attrs = d["attrs"] or (ls[prev].strip() if prev >= 0 and ls[prev].lstrip().startswith("@[") else "")
+                      if attrs: continue
+                      j = i
+                      while j < min(len(ls), i+100) and ":=" not in ls[j]: j += 1
+                      if j == len(ls) or j >= i+100: continue
+                      end = j+1
+                      while end < len(ls) and (not ls[end].strip() or ls[end].startswith((" ", "\t", "|"))): end += 1
+                      body = sum(1 for l in ls[j+1:end] if l.strip())
+                      entries.append((name, ("private" in d["mods"]), path, i+1, body, d["name"]))
           
-          def declarations(body):
-              lines = body.splitlines()
-              for i,line in enumerate(lines):
-                  d = decl.match(line)
-                  if not d: continue
-                  j = i
-                  while j < len(lines) and j < i+52 and ":=" not in lines[j]: j += 1
-                  if j >= len(lines) or ":=" not in lines[j]: continue
-                  statement = " ".join(s.strip() for s in lines[i:j+1]).partition(":=")[0]
-                  p = j + 1
-                  while p < len(lines) and (lines[p].startswith((" ","\t")) or lines[p].startswith("|") or not lines[p].strip()): p += 1
-                  proof = [s.strip() for s in lines[j+1:p] if s.strip() and not s.lstrip().startswith("--")]
-                  yield d["name"],d["mods"],i+1,statement,proof
-          
-          def words(s):
-              return set(w for w in word.findall(s) if len(w)>2 and w not in {"lemma","theorem","private","public","protected","Type","fun","Prop"})
-          
-          def windows(pr):
-              for i in range(len(pr)-2):
-                  w = " ".join(pr[i:i+3])
-                  if len(w)<100 or not re.search(r"\w{3,}[_\.]\w{3,}",w): continue
-                  key = re.sub(r"(?<![\w.])(?:h\w*|[A-Za-zα-ωΑ-Ω](?:[₀-₉']*))(?![\w'])","?",w)
-                  yield i, re.sub(r"\s+"," ",key)
-          blocks = collections.defaultdict(list)
-          clones = {}
-          candidate = {}
-          all_local = []
-          private = []
-          for path, code in files(repos[0], source[0], roots[0]):
-              freq = collections.Counter(word.findall(code))
-              for name,mods,line,statement,proof in declarations(code):
-                  leaf = name.split(".")[-1]
-                  if "private" in mods and freq[leaf] == 1:
-                      private.append((len(proof), path, line, name, statement[:220]))
-                  if len(proof)>=4:
-                      for step,key in windows(proof):
-                          blocks[key].append((path,line,name,step))
-                  if len(leaf)<8 or "_" not in leaf or len(proof)<3: continue
-                  if any(leaf.startswith(t) for t in ("inst","map_apply","coe_apply")): continue
-                  tokens = words(statement) - {leaf}
-                  entry = (path,line,name,statement,proof,tokens)
-                  all_local.append(entry)
-                  candidate.setdefault(leaf,[])
-          
-          for repo,ref,root in zip(repos[1:],source[1:],roots[1:]):
-              for path,code in files(repo,ref,root):
-                  for name,mods,line,statement,proof in declarations(code):
-                      leaf=name.split(".")[-1]
-                      if len(proof)>=4 and "private" not in mods:
-                          for step,key in windows(proof):
-                              for pp,ln,nn,ss in blocks.get(key,[]):
-                                  item = (pp,ln,nn,path,line,name)
-                                  score,previous = clones.get(item,(0, set()))
-                                  if ss not in previous:
-                                      previous.add(ss)
-                                      clones[item]=(score+1,previous)
-                      if leaf in candidate and "private" not in mods:
-                          candidate[leaf].append((path,line,name,statement,words(statement)-{leaf}))
-          
-          hits=[]
-          for path,line,name,stmt,proof,tokens in all_local:
-              leaf = name.split(".")[-1]
-              for dp,dl,dn,ds,ts in candidate[leaf]:
-                  overlap = len(ts & tokens)
-                  union = max(1,len(ts | tokens))
-                  sim = overlap/union
-                  if overlap<1: continue
-                  score = 4*sim + 0.07*min(len(leaf),48) + 0.03*min(len(proof),22) + (0.23 if dp.startswith("TauCeti/") else 0)
-                  hits.append((round(score,2),len(proof),path,line,name,dp,dl,dn))
-          print("PRIVATE_COUNT", len(private))
-          for item in sorted(private,reverse=True)[:65]:
-              print("PRIVATE_CAND",json.dumps(item, ensure_ascii=False))
-          print("UPSTREAM_COUNT",len(hits))
-          seen=set()
-          for item in sorted(hits,reverse=True):
-              if item[2:5] in seen: continue
-              seen.add(item[2:5])
-              if len(seen)>380: break
-              print("UPSTREAM_CAND",json.dumps(item, ensure_ascii=False))
-          seen=set()
-          for item,(score,steps) in sorted(clones.items(),key=lambda row:-row[1][0]):
-              if item[:3] in seen: continue
-              seen.add(item[:3])
-              if len(seen)>260: break
-              print("PROOF_MATCH",json.dumps([score,*item], ensure_ascii=False))
-          shared = collections.defaultdict(set)
-          for occurrences in blocks.values():
-              if not 2 <= len(occurrences) <= 16: continue
-              for i, (a, la, na, sa) in enumerate(occurrences):
-                  for (b, lb, nb, sb) in occurrences[i + 1:]:
-                      if (a, la) == (b, lb): continue
-                      shared[(a, la, na, b, lb, nb, sb - sa)].add(sa)
-          matches = []
-          for key, steps in shared.items():
-              start = prev = None
-              for step in sorted(steps):
-                  if prev is None or step != prev + 1:
-                      start = step
-                  length = step - start + 3
-                  if length >= 7:
-                      matches.append((length, *key[:6], start, start + key[6]))
-                  prev = step
-          seen=set()
-          for row in sorted(matches, reverse=True):
-              if row[1:7] in seen: continue
-              seen.add(row[1:7])
-              if len(seen)>320: break
-              print("LOCAL_MATCH", json.dumps(row, ensure_ascii=False))
+          private, public = [], []
+          for name, hidden, path, line, length, full in entries:
+              if hidden: private.append((length,path,line,full,doc_counts[name]))
+              elif global_counts[name] == 1 and length >= 5 and path.startswith("src/"):
+                  public.append((length,path,line,full,doc_counts[name]))
+          for tag, rows in (("UNUSED_PRIVATE", private), ("UNUSED_PUBLIC", public)):
+              print(tag + "_COUNT", len(rows))
+              for hit in sorted(rows, reverse=True)[:190]:
+                  print(tag, json.dumps(hit, ensure_ascii=False))
           PY
