@@ -33,7 +33,11 @@ jobs:
           rc=0
           python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
           case "$rc" in 0|3|4) ;; *) exit "$rc" ;; esac
-      - name: Check the changed Lean modules
-        run: lake build +Lib.Cohomology.ProjectiveLine.ChernClass
+      - name: Check the projective line proofs directly
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake env lean -j 2 --root=src src/Lib/Cohomology/ProjectiveLine/ChernClass.lean
       - name: Build the project
-        run: lake build
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake build
