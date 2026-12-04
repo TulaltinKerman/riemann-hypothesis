@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
-import TauCeti.Algebra.Category.Ring.ProjectiveLine
+public import TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -639,7 +639,7 @@ lemma unimodularRow_map :
       (exists_unit_smul_unimodularRow (q.down.out.map f f)).choose :=
     congrArg (fun u : Gm B' ↦ u.down.toMul) (lift_apply_of _ q)
   rw [h_unit, map_eq_mk_map_out, ← (exists_unit_smul_unimodularRow _).choose_spec]
-  simp [unimodularRow]
+  simp [unimodularRow, TauCeti.projLine.unimodularRow]
 
 /-- If `f` maps `a` times the row of `q` to `b` times a row, then `b` is the product of `f a` and
 the unit `rowUnit f q`. -/
@@ -680,7 +680,7 @@ lemma affinePt_eq_map (x : B')
     affinePt x = projLine.map f q := by
   -- The pair `(x - 1, 1)` and the image of the representative of `q` have proportional rows.
   have h_rel : (projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
-    simp only [unimodularRow, map_add, map_mul, map_one] at h_ratio
+    simp only [unimodularRow, TauCeti.projLine.unimodularRow, map_add, map_mul, map_one] at h_ratio
     change (1 + (x - 1) * 1) * f q.down.out.snd = 1 * (1 + f q.down.out.fst * f q.down.out.snd)
     linear_combination -h_ratio
   simpa only [map_eq_mk_map_out] using! congrArg ULift.up (Quotient.sound h_rel)
