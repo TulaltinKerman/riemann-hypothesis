@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b4bed052f853a5cef6d6a560b0ad0b53877169b5
+          ref: e24ccaa0150754c35f20f0527fcdcf95e2703f75
           persist-credentials: false
       - name: Compare proof blocks and count tracked Lean sources
         run: |
