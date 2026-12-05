@@ -12,15 +12,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 964ac923689399344f43dfafb076f2432daef1f6
+          ref: f841d3e15e094120335338a7bf30c401da7eca9f
           persist-credentials: false
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin 2f5cce217f199120a2e6037be401b502a869ff82:refs/ci/cache-baseline
+          git fetch --no-tags --depth=200 origin 9de4e745db2e04252b275f035c4aed4543e4e05b:refs/ci/cache-baseline
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Count Lean sources at the upstream base
+        run: |
+          git rev-parse refs/ci/cache-baseline
+          git ls-tree -r --name-only refs/ci/cache-baseline | awk '/\.lean$/ { n++ } END { print "LEAN_FILES", n }'
+          git grep -c '^' refs/ci/cache-baseline -- '*.lean' | awk -F: '{ n += $NF } END { print "LEAN_LINES", n }'
       - name: Restore Mathlib and Tau Ceti
         env:
           MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
@@ -38,7 +43,7 @@ jobs:
         run: |
           ulimit -Sn "$(ulimit -Hn)"
           lake env lean -j 2 --tstack=400000 --root=src -DautoImplicit=false \
-            -DrelaxedAutoImplicit=false -DmaxSynthPendingDepth=3 -DmaxHeartbeats=4000000 \
+            -DrelaxedAutoImplicit=false -DmaxSynthPendingDepth=3 -DmaxHeartbeats=200000 \
             src/Lib/Cohomology/ProjectiveLine/ChernClass.lean
       - name: Build the project
         run: |
