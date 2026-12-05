@@ -1,8 +1,6 @@
 name: Check unused Lean declarations in the project sources
 on:
-  push:
-    branches: [audit-lean-proof-reuse-dec02]
-    paths: [.github/workflows/audit-lean-proof-reuse.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
