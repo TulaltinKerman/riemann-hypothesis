@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a1e97fa50542e2154bc21ba0366bec1419e9c01c
+          ref: 964ac923689399344f43dfafb076f2432daef1f6
           persist-credentials: false
       - name: Prepare the hosted runner
         run: |
@@ -33,36 +33,12 @@ jobs:
           rc=0
           python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
           case "$rc" in 0|3|4) ;; *) exit "$rc" ;; esac
-      - name: Check the row lemmas against both projective line presentations
+      - name: Check the two row lemmas with the project options
         run: |
           ulimit -Sn "$(ulimit -Hn)"
-          python3 - <<'PY'
-          from pathlib import Path
-          import subprocess
-          p = Path("src/Lib/Cohomology/ProjectiveLine/ChernClass.lean")
-          shared = p.read_text()
-          old = subprocess.check_output(["git", "show", "refs/ci/cache-baseline:" + str(p)], text=True)
-          def restore_part(text, start, end):
-              i, j = text.index(start), old.index(start)
-              return text[:i] + old[j:old.index(end, j)] + text[text.index(end, i):]
-          wrapped = shared.replace("public import TauCeti.Algebra.Category.Ring.ProjectiveLine", "import TauCeti.Algebra.Category.Ring.ProjectiveLine")
-          wrapped = restore_part(wrapped, "def projLineSetoid ", "\n\n/-- The projective line as a functor")
-          wrapped = restore_part(wrapped, "def unimodularRow ", "\n\n/-- The row")
-          wrapped = wrapped.replace("[unimodularRow, TauCeti.projLine.unimodularRow", "[unimodularRow")
-          options = ["lake","env","lean","-j","2","--tstack=400000","--root=src","-DautoImplicit=false","-DrelaxedAutoImplicit=false","-DmaxSynthPendingDepth=3","-DmaxHeartbeats=4000000"]
-          variants = [("existing-definitions", wrapped), ("shared-definitions", shared), ("implementation-import", wrapped.replace("import TauCeti.Algebra.Category.Ring.ProjectiveLine", "import all TauCeti.Algebra.Category.Ring.ProjectiveLine"))]
-          for name, content in variants:
-              p.write_text(content)
-              result = subprocess.run(options + [str(p)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-              print("VARIANT", name, result.returncode, flush=True)
-              if result.returncode == 0:
-                  print(result.stdout[-3000:], flush=True)
-                  print("VERIFIED_SOURCE_GIT_BLOB", subprocess.check_output(["git", "hash-object", str(p)], text=True).strip(), flush=True)
-                  break
-              print(result.stdout[:5500], flush=True)
-          else:
-              raise SystemExit(1)
-          PY
+          lake env lean -j 2 --tstack=400000 --root=src -DautoImplicit=false \
+            -DrelaxedAutoImplicit=false -DmaxSynthPendingDepth=3 -DmaxHeartbeats=4000000 \
+            src/Lib/Cohomology/ProjectiveLine/ChernClass.lean
       - name: Build the project
         run: |
           ulimit -Sn "$(ulimit -Hn)"
