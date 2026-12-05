@@ -1,8 +1,6 @@
 name: Count Lean source lines at two published revisions
 on:
-  push:
-    branches: [count-lean-lines-dec02]
-    paths: [.github/workflows/count-lean-lines.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
