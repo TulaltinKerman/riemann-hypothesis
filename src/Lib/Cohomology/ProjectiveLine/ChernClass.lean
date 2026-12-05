@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
-public import TauCeti.Algebra.Category.Ring.ProjectiveLine
+import all TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -565,8 +565,9 @@ variable {C C' : Type _} [Category C] [Category C'] {ℓ : ℕ} {A : Type} [Comm
 /-- The relation on pairs `(u, v)` whose classes are the points of the projective line. The pair
 `(u, v)` stands for the row `(1 + u v, v)`; two pairs are related if the determinant of their rows
 is zero. This gives the points `(a : v)` with a representative such that `a ≡ 1 mod v`. -/
-def projLineSetoid (B : Type) [CommRing.{0} B] : Setoid (B × B) :=
-  TauCeti.projLineSetoid B
+def projLineSetoid (B : Type) [CommRing.{0} B] : Setoid (B × B) where
+  r (x y : B × B) := (1 + x.1 * x.2) * y.2 = x.2 * (1 + y.1 * y.2)
+  iseqv := by grind [Equivalence.mk]
 
 /-- The projective line as a functor (`PointFunctor`) from commutative rings (`CommRingCat`) to
 `Type 1`: B goes to the set of points (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo
@@ -604,7 +605,7 @@ namespace projLine
 variable {B B' : CommRingCat} (f : B ⟶ B') (q : projLine B)
 
 /-- The homogeneous coordinates `(1 + u v, v)` of a point, for a chosen representative `(u, v)`. -/
-def unimodularRow : B × B := TauCeti.projLine.unimodularRow (B := B) q.down
+def unimodularRow : B × B := (1 + q.down.out.1 * q.down.out.2, q.down.out.2)
 
 /-- The row `(1 + u v, v)` of a pair `x = (u, v)` is a unit times the row of its point. -/
 lemma exists_unit_smul_unimodularRow (x : B × B) :
@@ -639,7 +640,7 @@ lemma unimodularRow_map :
       (exists_unit_smul_unimodularRow (q.down.out.map f f)).choose :=
     congrArg (fun u : Gm B' ↦ u.down.toMul) (lift_apply_of _ q)
   rw [h_unit, map_eq_mk_map_out, ← (exists_unit_smul_unimodularRow _).choose_spec]
-  simp [unimodularRow, TauCeti.projLine.unimodularRow]
+  simp [unimodularRow]
 
 /-- If `f` maps `a` times the row of `q` to `b` times a row, then `b` is the product of `f a` and
 the unit `rowUnit f q`. -/
@@ -680,7 +681,7 @@ lemma affinePt_eq_map (x : B')
     affinePt x = projLine.map f q := by
   -- The pair `(x - 1, 1)` and the image of the representative of `q` have proportional rows.
   have h_rel : (projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
-    simp only [unimodularRow, TauCeti.projLine.unimodularRow, map_add, map_mul, map_one] at h_ratio
+    simp only [unimodularRow, map_add, map_mul, map_one] at h_ratio
     change (1 + (x - 1) * 1) * f q.down.out.snd = 1 * (1 + f q.down.out.fst * f q.down.out.snd)
     linear_combination -h_ratio
   simpa only [map_eq_mk_map_out] using! congrArg ULift.up (Quotient.sound h_rel)
