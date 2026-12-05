@@ -1,66 +1,27 @@
-name: Compare local proofs with the pinned Tau Ceti library
+name: Count tracked Lean source lines
 on:
   push:
     branches: [audit-pinned-library-lemmas]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  audit:
+  count:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2f5cce217f199120a2e6037be401b502a869ff82
+          repository: leanprover-community/riemann-hypothesis
+          ref: e1e256e3c64915f3b2adfb70188205286964935e
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: TauCetiProject/TauCeti
-          ref: 1fb0789b2d6f20cffded6f99a9f4739c45dbb791
-          path: tau
-          persist-credentials: false
-      - name: Compare theorem declarations and count Lean lines
+      - name: Count tracked Lean files including blank and comment lines
         run: |
           python3 - <<'PY'
-          from collections import defaultdict
           from pathlib import Path
-          import re, difflib
-          def sources(folder):
-              byname = defaultdict(list)
-              for path in sorted(Path(folder).rglob("*.lean")):
-                  lines = path.read_text().splitlines()
-                  active = None
-                  for i, line in enumerate(lines + ["end"]):
-                      match = re.match(r"^(?:(?:@\[[^]]*\]|private|protected|noncomputable|public|nonrec|unsafe)\s+)*(?:lemma|theorem|def|abbrev)\s+(?!\()([^\s(\[{:{]+)", line)
-                      if active and (match or re.match(r"^(?:end\b|section\b|namespace\b|/[-!]|variable\b|omit\b|include\b|@\[\w)", line)):
-                          n, start = active
-                          block = "\n".join(lines[start:i])
-                          decl, _, proof = block.partition(":=")
-                          if proof:
-                              byname[n.rsplit(".", 1)[-1]].append((str(path), start+1, decl, proof))
-                          active = None
-                      if match:
-                          active = (match[1], i)
-              return byname
-          local = sources("src")
-          lib = sources("tau/TauCeti")
-          lst = []
-          for n in sorted(local.keys() & lib.keys()):
-              if len(n)<8 or len(local[n])*len(lib[n])>8:
-                  continue
-              for p, l, d, proof in local[n]:
-                  size=len(proof.strip().splitlines())
-                  if size<4 or "TauCeti" in proof or len(proof.strip())<110:
-                      continue
-                  for pt, lt, dt, body in lib[n]:
-                      def expr(x):
-                          x=x.partition(n)[-1].strip()
-                          return re.findall(r"\w+|[^\w\s]",x)
-                      sim=difflib.SequenceMatcher(None,expr(d),expr(dt),autojunk=False).ratio()
-                      lst.append((sim, size, n, p,l,pt,lt))
-          for sim,sz,n,p,l,pt,lt in sorted(lst,reverse=True)[:180]:
-              print(f"HIT {sim:.2f} {sz} {n} | {p}:{l} | {pt}:{lt}")
-          print("TOTAL_MATCHES", len(lst))
-          files = [p for p in Path(".").rglob("*.lean") if p.parts[0]!="tau" and ".git" not in p.parts]
-          print("LEAN_LINES", len(files), sum(len(p.read_bytes().splitlines()) for p in files))
+          import subprocess
+          paths = subprocess.check_output(["git", "ls-files", "-z", "--", "*.lean"]).split(b"\0")
+          sources = [Path(p.decode()) for p in paths if p]
+          print("COMMIT", subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip())
+          print("LEAN_FILES", len(sources))
+          print("LEAN_LINES", sum(len(p.read_bytes().splitlines()) for p in sources))
           PY
