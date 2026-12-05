@@ -1,5 +1,6 @@
 name: Verify the projective line row lemmas
 on:
+  workflow_dispatch:
   push:
     branches: [verify-projective-line-unimodular-rows]
 permissions:
