@@ -21,59 +21,46 @@ jobs:
           paths = sorted(Path('src').rglob('*.lean'))
           print('LEAN_FILES', len(list(Path('.').rglob('*.lean'))))
           print('LEAN_LINES',sum(len(p.read_bytes().splitlines()) for p in Path('.').rglob('*.lean')))
-          names = re.compile(r"[^\W\d][\w'₀-₉]*")
-          keep = set('have by rw rfl simpa simp only intro intros exact obtain apply refine using fun at from show if then else let ext calc cases with induction change convert of rcases constructor suffices rwa first dsimp'.split())
-          def mask(m):
-              s = m.group(0)
-              if s in keep: return s
-              if len(s) <= 3 or s.startswith('h') or '_' not in s: return 'x'
-              return s
-          data = {}
+          lex = re.compile(r"[\w'₀-₉]+|:=|=>|↦|[^\s]")
+          keep = set('have by rw rfl simpa simp only intro intros exact obtain apply refine using fun at from show if then else let ext calc cases with induction change convert of rcases constructor suffices rwa first dsimp match set generalize specialize exacts choose by_cases by_contra use simp_all assumption rintro refine via funext either unfold intro ext1 classical congr congrArg simp_rw exacts clear left right ring norm_num positivity gcongr omega linarith exact_mod_cast aesop split norm_cast simp_all subst solve constructor cases refine haveI exactI exfalso filter_upwards'.split())
+          def mask(s):
+              if not s[0].isalpha() or s in keep: return s
+              return 'x'
+          outputs=[]
           for p in paths:
-              lines = []
-              dem = ''
-              for n,s in enumerate(p.read_text().splitlines(), 1):
-                  s = s.split('--',1)[0].rstrip()
-                  if re.match(r"^(?:[^ ]+ )*(?:theorem|lemma|def|instance|abbrev) ",s): dem = s.split(' (')[0].split(' {')[0][:88]
-                  if s.startswith('  ') and len(s.strip())>1 and not s.strip().startswith(('/','*','| ')):
-                      lines.append((n,' '.join(s.split()),dem))
-                  elif s and not s.startswith(' '): lines.append((n, f'#{p}:{n}',dem))
-              data[str(p)[4:-5]]=lines
-          for kind in ('exact','similar'):
-              windows=collections.defaultdict(list)
-              sz = 5 if kind=='exact' else 7
-              typed={}
-              for path,ls in data.items():
-                  a = [s if kind=='exact' or s.startswith('#') else names.sub(mask, s) for _,s,_ in ls]
-                  typed[path] = a
-                  for i in range(len(a)-sz+1):
-                      if a[i].startswith('#') or not any(x in ls[i][1] for x in ('have ','let ','obtain ','refine ','rw [','apply ','exact ','intro ','simpa ','calc','change ','simp ','constructor','rcases ')): continue
-                      key = hash(tuple(a[i:i+sz]))
-                      windows[key].append((path,i))
-              matches=[]
-              for w in windows.values():
-                  if len(w)<2 or len(w)>24: continue
-                  for u,(p,i) in enumerate(w):
-                      for q,j in w[u+1:]:
-                          a,b=typed[p],typed[q]
-                          if p==q and j-i<sz: continue
-                          if i>0 and j>0 and a[i-1]==b[j-1] and (i-1,j-1) != (0,0): pass
-                          k=0
-                          while i+k<len(a) and j+k<len(b) and a[i+k]==b[j+k] and (p!=q or i+k<j):
-                              k+=1
-                          if k<sz or (kind=='similar' and all(data[p][i+t][1]==data[q][j+t][1] for t in range(k))): continue
-                          if sum(len(x) for x in a[i:i+k])<100: continue
-                          matches.append((k,p,i,q,j))
+              tokens=[]; pos=[]; text={}; decl={}; dem=''
+              for n,s in enumerate(p.read_text().splitlines(),1):
+                  s=s.split('--',1)[0].rstrip()
+                  if not s: continue
+                  if not s.startswith(' '):
+                      if re.search(r'(?:theorem|lemma|def|instance|abbrev) ',s): dem = s.split(' (')[0].split(' {')[0][:75]
+                      tokens.append('!'+str(n)); pos.append(n);continue
+                  if s.strip().startswith(('/','*')):continue
+                  text[n]=s.strip();decl[n]=dem
+                  for t in lex.findall(s):
+                      tokens.append(t);pos.append(n)
+              a=list(map(mask,tokens))
+              sz=37; rev={}; choices=[]
+              for i,t in enumerate(a):
+                  if t not in keep or t in ('fun','then','else','at','by','only','of','using','from','with','left','right','via'):continue
+                  k=tuple(a[i:i+sz])
+                  if len(k)!=sz or any(tt.startswith('!') for tt in k):continue
+                  if k in rev:
+                      j=rev[k]
+                      if i-j<sz:continue
+                      end=sz
+                      while end<i-j and i+end<len(a) and a[i+end]==a[j+end]:end+=1
+                      if pos[i+end-1]-pos[i]<3 or pos[j+end-1]-pos[j]<3:continue
+                      if len(set(tokens[i:i+end])&set(tokens[j:j+end]))<12:continue
+                      score=sum(1 if x==y else 0 for x,y in zip(tokens[i:i+end],tokens[j:j+end]))
+                      if score<30: continue
+                      choices.append((score,end,j,i))
+                  rev[k]=i
               seen=set()
-              for scope in ('local','cross'):
-                  count=0
-                  for k,p,i,q,j in sorted(matches,reverse=True):
-                      if (scope=='local') != (p==q) or (p,i) in seen or (q,j) in seen: continue
-                      if (p,i+k-1) in seen or (q,j+k-1) in seen: continue
-                      for t in range(k):
-                          seen.add((p,i+t));seen.add((q,j+t))
-                      a,b=data[p][i],data[q][j]
-                      print('BLOCK',kind,scope,k,p,a[0],q if p!=q else '=',b[0],a[1][:80],'::',a[2][:65], '::',b[2][:65])
-                      count+=1
-                      if count>=(85 if scope=='local' else 45): break
+              for score,k,i,j in sorted(choices,reverse=True):
+                  if any(pos[z] in seen for z in (i,i+k-1,j,j+k-1)):continue
+                  seen.update(pos[i:i+k]+pos[j:j+k])
+                  outputs.append((score,k,str(p)[4:-5],pos[i],pos[i+k-1],pos[j],pos[j+k-1],text[pos[i]][:80],decl[pos[i]],decl[pos[j]]))
+          for x in sorted(outputs,reverse=True)[:160]:
+              print('DUP',*x[:7],x[7],'::',x[8],'::',x[9])
           PY
