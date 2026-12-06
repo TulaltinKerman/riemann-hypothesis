@@ -1,66 +1,59 @@
-name: Locate repeated Lean arguments
+name: Verify the stacked determinant column split
 on:
+  workflow_dispatch:
   push:
     branches: [verify-shared-lean-arguments]
 permissions:
   contents: read
 jobs:
-  scan:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2d4edacc9b9a514fa2e2cde476367d1810d50cfb
+          ref: 0fa5fa20f4874a4848f9e9de9898d716b73c3966
           persist-credentials: false
-      - name: Find similar proof blocks and count Lean lines
+      - name: Prepare the hosted runner
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re, collections
-          paths = sorted(Path('src').rglob('*.lean'))
-          print('LEAN_FILES', len(list(Path('.').rglob('*.lean'))))
-          print('LEAN_LINES',sum(len(p.read_bytes().splitlines()) for p in Path('.').rglob('*.lean')))
-          lex = re.compile(r"[\w'₀-₉]+|:=|=>|↦|[^\s]")
-          keep = set('have by rw rfl simpa simp only intro intros exact obtain apply refine using fun at from show if then else let ext calc cases with induction change convert of rcases constructor suffices rwa first dsimp match set generalize specialize exacts choose by_cases by_contra use simp_all assumption rintro refine via funext either unfold intro ext1 classical congr congrArg simp_rw exacts clear left right ring norm_num positivity gcongr omega linarith exact_mod_cast aesop split norm_cast simp_all subst solve constructor cases refine haveI exactI exfalso filter_upwards'.split())
-          def mask(s):
-              if not s[0].isalpha() or s in keep: return s
-              return 'x'
-          outputs=[]
-          for p in paths:
-              tokens=[]; pos=[]; text={}; decl={}; dem=''
-              for n,s in enumerate(p.read_text().splitlines(),1):
-                  s=s.split('--',1)[0].rstrip()
-                  if not s: continue
-                  if not s.startswith(' '):
-                      if re.search(r'(?:theorem|lemma|def|instance|abbrev) ',s): dem = s.split(' (')[0].split(' {')[0][:75]
-                      tokens.append('!'+str(n)); pos.append(n);continue
-                  if s.strip().startswith(('/','*')):continue
-                  text[n]=s.strip();decl[n]=dem
-                  for t in lex.findall(s):
-                      tokens.append(t);pos.append(n)
-              a=list(map(mask,tokens))
-              sz=37; rev={}; choices=[]
-              for i,t in enumerate(a):
-                  if t not in keep or t in ('fun','then','else','at','by','only','of','using','from','with','left','right','via'):continue
-                  k=tuple(a[i:i+sz])
-                  if len(k)!=sz or any(tt.startswith('!') for tt in k):continue
-                  if k in rev:
-                      j=rev[k]
-                      if i-j<sz:continue
-                      end=sz
-                      while end<i-j and i+end<len(a) and a[i+end]==a[j+end]:end+=1
-                      if pos[i+end-1]-pos[i]<3 or pos[j+end-1]-pos[j]<3:continue
-                      if len(set(tokens[i:i+end])&set(tokens[j:j+end]))<12:continue
-                      score=sum(1 if x==y else 0 for x,y in zip(tokens[i:i+end],tokens[j:j+end]))
-                      if score<30: continue
-                      choices.append((score,end,j,i))
-                  rev[k]=i
-              seen=set()
-              for score,k,i,j in sorted(choices,reverse=True):
-                  if any(pos[z] in seen for z in (i,i+k-1,j,j+k-1)):continue
-                  seen.update(pos[i:i+k]+pos[j:j+k])
-                  outputs.append((score,k,str(p)[4:-5],pos[i],pos[i+k-1],pos[j],pos[j+k-1],text[pos[i]][:80],decl[pos[i]],decl[pos[j]]))
-          for x in sorted(outputs,reverse=True)[:160]:
-              print('DUP',*x[:7],x[7],'::',x[8],'::',x[9])
-          PY
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          git fetch --no-tags --depth=200 origin 2d4edacc9b9a514fa2e2cde476367d1810d50cfb:refs/ci/cache-baseline
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Count Lean sources at the upstream base
+        run: |
+          git rev-parse refs/ci/cache-baseline
+          git ls-tree -r --name-only refs/ci/cache-baseline | awk '/\.lean$/ { n++ } END { print "LEAN_FILES", n }'
+          git grep -c '^' refs/ci/cache-baseline -- '*.lean' | awk -F: '{ n += $NF } END { print "LEAN_LINES", n }'
+      - name: Restore Mathlib and Tau Ceti
+        env:
+          MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake exe mathlib/cache get
+          python3 scripts/tauceti-cache-get.py
+      - name: Restore the project baseline
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          rc=0
+          python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
+          case "$rc" in 0|3|4) ;; *) exit "$rc" ;; esac
+      - name: Check the determinant identities with the project options
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake env lean -j 2 --tstack=400000 --root=src -DautoImplicit=false \
+            -DrelaxedAutoImplicit=false -DmaxSynthPendingDepth=3 -DmaxHeartbeats=200000 \
+            src/New/OneLift/ComparisonOperator/LineCoordinates.lean
+      - name: Build the project
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake build
+      - name: Check the axioms of the five theorems
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake env lean scripts/PrintAxioms.lean 2>&1 | tee axioms.log
+          axioms='depends on axioms: [propext, Classical.choice, Quot.sound]'
+          printf "'%s' $axioms\n" riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re \
+            LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive > expected-axioms.log
+          diff -u expected-axioms.log axioms.log
