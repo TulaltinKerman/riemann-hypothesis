@@ -240,7 +240,8 @@ private theorem SieveSystem.toTauCeti : TauCeti.SieveSystem u ι n J ψ B₀ Λ 
   psi_zero := K.psi_zero
   integrable_mul_update i hi p q ξ := K.integrable_mul_update hi p q ξ
   integral_update i hi p q := K.integral_update hi p q
-  norm_integral_mul_update_le i hi p q hξ := K.norm_integral_mul_update_le hi p q hξ
+  norm_integral_mul_update_le i hi p q :=
+    fun {ξ} hξ ↦ K.norm_integral_mul_update_le hi p q (ξ := ξ) hξ
   posSemidef := K.posSemidef
   continuous := K.continuous
   norm_bot_le := K.norm_bot_le
