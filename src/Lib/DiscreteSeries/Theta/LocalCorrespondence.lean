@@ -410,8 +410,9 @@ theorem IsMatch.isLayering (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ
     IsLayering T l l.lowestKType (T.layerRow s w) (T.layerCol s w) := by
   refine ⟨fun t x y h_row ↦ Subtype.ext (hm.layer_val_eq_of_layerRow_eq hw h_row),
     fun t u x y x' y' h_row ↦ by
-      rw [FockDualPair.sign_layerCol_eq x' x, hm.layerCol_eq_of_layerRow_eq hw h_row,
-        FockDualPair.sign_layerCol_eq y y'],
+      have h_col : T.layerCol s w t x = T.layerCol s w u y :=
+        congrArg (fun z : ι ↦ (T.varEquiv.symm z).2) (hm.layer_val_eq_of_layerRow_eq hw h_row)
+      rw [FockDualPair.sign_layerCol_eq x' x, h_col, FockDualPair.sign_layerCol_eq y y'],
     ?_, hm.layer_weight_eq s w hw⟩
   -- A row further out is matched with a column of the same sign and reaches the same level.
   intro t x r' h_row h_out
