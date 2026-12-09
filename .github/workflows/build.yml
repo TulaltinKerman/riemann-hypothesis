@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6482e091f49d8b28194117cc82d55cb9c21d3bda
+          ref: 4639ad55006a8533410a99b21d6fd732c3ac4076
           persist-credentials: false
       - name: Prepare the hosted runner
         run: |
@@ -39,7 +39,7 @@ jobs:
         run: |
           ulimit -Sn "$(ulimit -Hn)"
           lake build Lib.CM.Sigma.Basic 2>&1 | tee target.log
-          ! grep -E 'warning: .*src/Lib/CM/Sigma/Basic\.lean:' target.log
+          if grep -E 'warning: .*src/Lib/CM/Sigma/Basic\.lean:' target.log; then exit 1; fi
           ! grep -F 'declaration uses' target.log | grep -F 'sorry'
       - name: Build the project
         shell: bash
