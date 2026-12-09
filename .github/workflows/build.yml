@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a16f00f0e20e49ef2859cafd40eebc4382cd4c35
+          ref: 6ebaa7b2f8b8ff9d5037ba294d3b3c99d47608a7
           persist-credentials: false
       - name: Prepare the hosted runner
         run: |
