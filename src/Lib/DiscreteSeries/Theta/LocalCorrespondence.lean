@@ -343,18 +343,6 @@ private lemma isMatchedPair_layerCol_and_lt {w : ι → ℕ}
   grind
 
 omit [DecidableEq R] in
-/-- Two layer variables with the same row have the same matched column. -/
-private lemma IsMatch.layerCol_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
-    (hw : ∀ (r : R) (c : C),
-      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
-    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
-    {x : T.Layer s w t} {y : T.Layer s w u}
-    (h_row : T.layerRow s w t x = T.layerRow s w u y) :
-    T.layerCol s w t x = T.layerCol s w u y :=
-  hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
-    (isMatchedPair_layerCol_and_lt hw y rfl).left
-
-omit [DecidableEq R] in
 /-- Two layer variables with the same row come from the same matched pair and hence are equal as
 variables. -/
 private lemma IsMatch.layer_val_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
@@ -363,7 +351,9 @@ private lemma IsMatch.layer_val_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι 
     {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
     {x : T.Layer s w t} {y : T.Layer s w u}
     (h_row : T.layerRow s w t x = T.layerRow s w u y) : (x : ι) = y := by
-  have h_col := hm.layerCol_eq_of_layerRow_eq hw h_row
+  have h_col : T.layerCol s w t x = T.layerCol s w u y :=
+    hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
+      (isMatchedPair_layerCol_and_lt hw y rfl).left
   grind [FockDualPair.varEquiv_layerRow_layerCol]
 
 /-- For matched parameters `l`, `l'` and layer heights `w` given by `|T.relWeight l r|` on matched
