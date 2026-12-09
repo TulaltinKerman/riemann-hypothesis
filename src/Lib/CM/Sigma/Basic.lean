@@ -280,7 +280,7 @@ lemma IsAppellHumbert.finrank_thetaSpace_nsmul [h : IsAppellHumbert L.hermitianF
 lemma differentiable_weierstrassPMulSq (f_diff : Differentiable ℂ f)
     (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
     Differentiable ℂ (L.weierstrassPMulSq f) :=
-  PeriodPair.differentiable_weierstrassPMulSq L f_diff f_lattice
+  PeriodPair.differentiable_weierstrassPMulSq f_diff f_lattice
 
 /-- A theta function that vanishes at `0` vanishes on the lattice. -/
 lemma theta_eq_zero_of_mem_lattice (hf : f ∈ L.hermitianForm.thetaSpace χ) (hf_zero : f 0 = 0)
@@ -311,7 +311,7 @@ independent. -/
 lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf_ne : f ≠ 0)
     (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
     LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] :=
-  PeriodPair.linearIndependent_sq_weierstrassPMulSq L f_diff hf_ne f_lattice
+  PeriodPair.linearIndependent_sq_weierstrassPMulSq f_diff hf_ne f_lattice
 
 /-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and a theta function `f ≠ 0` with
 `f 0 = 0`, the functions `℘ f²` (`L.weierstrassPMulSq f`) and `f²` span the theta functions for
