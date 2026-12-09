@@ -312,7 +312,7 @@ lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf
     (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
     LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] := by
   -- Tau Ceti proves the stronger statement without the lattice-vanishing hypothesis.
-  clear f_lattice
+  have _ := f_lattice
   exact PeriodPair.linearIndependent_sq_weierstrassPMulSq (L := L) f_diff hf_ne
 
 /-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and a theta function `f ≠ 0` with
