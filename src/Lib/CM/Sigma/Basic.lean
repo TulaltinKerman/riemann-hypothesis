@@ -310,8 +310,10 @@ lemma weierstrassPMulSq_mem_thetaSpace (hf : f ∈ L.hermitianForm.thetaSpace χ
 independent. -/
 lemma linearIndependent_sq_weierstrassPMulSq (f_diff : Differentiable ℂ f) (hf_ne : f ≠ 0)
     (f_lattice : ∀ l ∈ L.lattice, f l = 0) :
-    LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] :=
-  PeriodPair.linearIndependent_sq_weierstrassPMulSq (L := L) f_diff hf_ne
+    LinearIndependent ℂ ![f ^ 2, L.weierstrassPMulSq f] := by
+  -- Tau Ceti proves the stronger statement without the lattice-vanishing hypothesis.
+  clear f_lattice
+  exact PeriodPair.linearIndependent_sq_weierstrassPMulSq (L := L) f_diff hf_ne
 
 /-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and a theta function `f ≠ 0` with
 `f 0 = 0`, the functions `℘ f²` (`L.weierstrassPMulSq f`) and `f²` span the theta functions for
