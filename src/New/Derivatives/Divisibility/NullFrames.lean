@@ -176,11 +176,13 @@ def imposes (h : ℕ) : PairingSide → Option (Fin h) → Bool
 
 lemma sum_imposes_source (h : ℕ) :
     ∑ form : Option (Fin h), (if c.imposes h .source form then 1 else 0) = c.sourceCount h := by
-  cases he : c.sourceEntries h <;> simp [Fintype.sum_option, imposes, sourceCount, he]
+  rw [Fintype.sum_option]
+  cases he : c.sourceEntries h <;> simp [imposes, sourceCount, he]
 
 lemma sum_imposes_partner (h : ℕ) :
     ∑ form : Option (Fin h), (if c.imposes h .partner form then 1 else 0) = c.partnerCount h := by
-  cases he : c.partnerEntries h <;> simp [Fintype.sum_option, imposes, partnerCount, he]
+  rw [Fintype.sum_option]
+  cases he : c.partnerEntries h <;> simp [imposes, partnerCount, he]
 
 /-- Columns of height `1` below `N` when the place is not marked (`!isMarked`). -/
 private def oneCols (N : ℕ) (isMarked : Bool) (κ : ℕ → ℕ) : ℕ :=
