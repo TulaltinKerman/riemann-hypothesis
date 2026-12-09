@@ -168,8 +168,7 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
     simpa [smul_eq_C_mul] using congrArg (mk Q) hw₀
   have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
   have hθ_root : θ (root Q) = root Q := by simp [hθ, ← mk_X]
-  obtain ⟨hρ_of, hρ_root⟩ : (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
-      ρ (root Q) = root Q * (-mk Q w) ^ k := adjoinRoot_star_generators hρ
+  obtain ⟨hρ_of, hρ_root⟩ := adjoinRoot_star_generators hρ
   have h_comm : Commute θ ρ := by
     have hθw : θ (mk Q w) = mk Q w := by
       refine left_inv_eq_right_inv ?_ ((mul_comm _ _).trans hw)
@@ -237,8 +236,7 @@ private lemma exists_mk_one_add_smul_mul_eq_pow {Q : O[X]}
     simpa [smul_eq_C_mul] using congrArg (mk Q) hw₀
   have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
   have hθ_root : θ (root Q) = root Q := by simp [hθ, ← mk_X]
-  obtain ⟨hρ_of, hρ_root⟩ : (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
-      ρ (root Q) = root Q * (-mk Q w) ^ k := adjoinRoot_star_generators hρ
+  obtain ⟨hρ_of, hρ_root⟩ := adjoinRoot_star_generators hρ
   let F : Subring (AdjoinRoot Q) := θ.eqLocus 1
   have hρ_mem (x : AdjoinRoot Q) (hx : x ∈ F) : ρ x ∈ F :=
     (RingHom.congr_fun h_comm.eq x).trans (congrArg ρ hx)
@@ -272,7 +270,7 @@ private lemma exists_mk_one_add_smul_mul_eq_pow {Q : O[X]}
           (1 + -(AdjoinRoot.of Q m * (root Q * mk Q w))) = 1 by
         simpa [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff] using h_val
       linear_combination -(AdjoinRoot.of Q m * root Q) * hw)
-  obtain ⟨y, hy⟩ : ∃ y : O[X], mk Q y = y₀ := mk_surjective (y₀ : AdjoinRoot Q)
+  obtain ⟨y, hy⟩ := mk_surjective (y₀ : AdjoinRoot Q)
   refine ⟨y, Units.map F.subtype.toMonoidHom g, ?_, ?_, (g : F).prop, ?_⟩
   · rw [← hθ, hy]
     exact y₀.prop
