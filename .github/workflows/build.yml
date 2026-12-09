@@ -14,6 +14,8 @@ jobs:
         with:
           ref: 6ebaa7b2f8b8ff9d5037ba294d3b3c99d47608a7
           persist-credentials: false
+      - name: Confirm the exact Lean commit
+        run: test "$(git rev-parse HEAD)" = 6ebaa7b2f8b8ff9d5037ba294d3b3c99d47608a7
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
