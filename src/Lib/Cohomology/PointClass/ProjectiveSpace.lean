@@ -305,7 +305,7 @@ lemma New.Variety.CutsOutLocus.exists_geometric_point_near_prime {k A : Type} [F
   let κ : A →ₐ[k] K := ⟨O.subtype.comp (algebraMap A O), fun _ ↦ rfl⟩
   refine ⟨K, inferInstance, hK, inferInstance, κ, fun {σ} _ r s h_eq ↦ ?_⟩
   -- `r` and `s` agree in the localisation `O` of `A` at `m`
-  obtain ⟨⟨a, ha⟩, h_smul⟩ : ∃ a : m.primeCompl, a • r = a • s :=
+  obtain ⟨⟨a, ha⟩, h_smul⟩ :=
     (IsLocalizedModule.pi m.primeCompl fun _ ↦ Algebra.linearMap A O).exists_of_eq
       (funext fun l ↦ Subtype.ext (h_eq l))
   exact ⟨a, ha, fun l ↦ congrFun h_smul l⟩
@@ -515,9 +515,7 @@ lemma New.Variety.CutsOutLocus.exists_map_mul_eq_map_near_prime {k ι G : Type} 
   have h_eq_κ (l : G × ι) : κ (v₁ (b l.fst l.snd)) = κ (u * v₀ (b (τ * l.fst) l.snd)) := by
     simpa only [Function.comp_apply, AlgHom.comp_apply, Pi.smul_apply, smul_eq_mul,
       map_mul] using congrFun (hτ l.fst) l.snd
-  obtain ⟨a, ha, h_mul⟩ : ∃ a ∉ m, ∀ l : G × ι,
-      a * v₁ (b l.fst l.snd) = a * (u * v₀ (b (τ * l.fst) l.snd)) :=
-    h_near h_eq_κ
+  obtain ⟨a, ha, h_mul⟩ := h_near h_eq_κ
   refine ⟨a, ha, τ, fun C ψ h_unit ρ ↦ ?_⟩
   -- after inverting `a` the coordinate vectors are proportional, so the points of `Y` agree
   have h_coord : ψ ∘ v₁ ∘ b ρ = u.map ψ.hom.toMonoidHom • ψ ∘ v₀ ∘ b (τ * ρ) := by
@@ -661,8 +659,7 @@ lemma New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective {p : �
   · -- near `m`, two points of `W` over one point of projective space differ by some `τ : G`
     let x₀ : W.obj c := x.val 0
     let x₁ : W.obj c := x.val 1
-    obtain ⟨u, hu⟩ : ∃ u : (T.obj c)ˣ, u • x₀.val.snd ∘ f ∘ X = x₁.val.snd ∘ f ∘ X :=
-      projSpace.mk_eq_mk_iff_exists_unit.mp (x.property 0 1)
+    obtain ⟨u, hu⟩ := projSpace.mk_eq_mk_iff_exists_unit.mp (x.property 0 1)
     obtain ⟨a, ha, τ, h_shift⟩ :=
       exists_map_mul_eq_map_near_prime h_conj (h_test c) m x₀.property.left x₁.property.left hu
     refine ⟨a, ha, fun c' φ h_unit ↦ ⟨.mulLeft τ, fun ρ ↦ ?_⟩⟩
