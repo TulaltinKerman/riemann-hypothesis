@@ -663,7 +663,8 @@ private theorem exists_unipotentOf_mul_dualCols_eq {C : Matrix 𝔰.BesselIndex 
     ∃ q : 𝔰.UnipotentParams, (unipotentOf q).val.val * 𝔰.dualCols = C := by
   let q : 𝔰.UnipotentParams := (-Cᴴ * 𝔰.definiteCols, skewCoords (skewAdjointPart ℝ C.toRows₁))
   refine ⟨q, ?_⟩
-  obtain ⟨h_dual_eStar, h_dual_z, h_top⟩ := entries_of_frameCols_dual_and_isotropic h_dual h_isotropic
+  obtain ⟨h_dual_eStar, h_dual_z, h_top⟩ :=
+    entries_of_frameCols_dual_and_isotropic h_dual h_isotropic
   -- Simplify `(unipotentOf q).val.val * 𝔰.dualCols` using column orthogonality, then match entries.
   have h_skew : skewOfReal q.2 = (skewAdjointPart ℝ C.toRows₁ : Matrix _ _ ℂ) :=
     skewOfReal_skewCoords (by
