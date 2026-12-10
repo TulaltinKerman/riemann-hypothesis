@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-three-proof-cleanups-dec10-round2]
+    branches: [verify-lean-proof-cleanups-dec10-evening]
 permissions:
   contents: read
 jobs:
@@ -12,12 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ca801d1b44a371e44c07b658ac39db63f4dbfe76"
-            module: "Lib.General.Algebra.FittingIdealsAndLengths"
-            path: "src/Lib/General/Algebra/FittingIdealsAndLengths.lean"
-          - sha: "ec403e1edc2b162cbaa31c88e19b410c31a0cb1d"
-            module: "Lib.Analytic.QuadraticTwist"
-            path: "src/Lib/Analytic/QuadraticTwist.lean"
+          - sha: "f1374fe602f5d9cd102eb7cdbc736953f25a88b5"
+            module: "Lib.General.Algebra.AdicCompletion"
+            path: "src/Lib/General/Algebra/AdicCompletion.lean"
+          - sha: "9c41ae3f2a81d6e9fdaaedabfd096a15a5c9860b"
+            module: "Lib.Analytic.DirichletTheta"
+            path: "src/Lib/Analytic/DirichletTheta.lean"
+          - sha: "6bb3313f36b4926cab887aa0f34c1dad779ab837"
+            module: "Lib.Cohomology.Hodge.DiagonalClass"
+            path: "src/Lib/Cohomology/Hodge/DiagonalClass.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
