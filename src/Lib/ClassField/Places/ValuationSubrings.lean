@@ -420,27 +420,21 @@ lemma norm_ringOfIntegers_le (x : 𝓞 E) : ‖σ x‖ ≤ 1 := norm_le_one_of_i
 /-- The prime of `E` induced by an embedding `σ : E →+* F` into an ultrametric normed field over
 `ℚ_p`: the centre on the integers of `E` of the valuation ring `{x : E | ‖σ x‖ ≤ 1}`. An integer `x`
 of `E` lies in it exactly when `‖σ x‖ < 1` (`New.mem_placeOfEmb`). -/
-def placeOfEmb : FinPlace E where
-  asIdeal := Cohomology.centerPrime E (valuation.comap σ).valuationSubring
-  isPrime := inferInstance
-  ne_bot h_bot := by
-    -- The centre is not zero: it contains `p ≠ 0`, as `‖p‖ < 1`.
-    have h_norm_p : valuation.comap σ (p : E) < 1 := by
-      simpa [← NNReal.coe_lt_coe, norm_p_eq_inv] using
-        inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
-    have h_mem : (p : 𝓞 E) ∈ Cohomology.centerPrime E (valuation.comap σ).valuationSubring :=
-      Cohomology.mem_centerPrime.mpr
-        ((isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.mp h_norm_p)
-    exact NeZero.ne (p : 𝓞 E) (h_bot.le h_mem)
-
-/-- The valuation `‖σ ·‖` on `E` is equivalent to the valuation of `E` at the prime
-`New.placeOfEmb σ`. -/
-lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) :=
-  (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centerPrime le_rfl).isEquiv
+def placeOfEmb : FinPlace E := σ.padicPrime p
 
 @[simp]
 lemma mem_placeOfEmb (x : 𝓞 E) : x ∈ (placeOfEmb σ).asIdeal ↔ ‖σ x‖ < 1 :=
-  Cohomology.mem_centerPrime.trans (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
+  σ.mem_padicPrime_iff p
+
+/-- The valuation `‖σ ·‖` on `E` is equivalent to the valuation of `E` at the prime
+`New.placeOfEmb σ`. -/
+lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) := by
+  have h_center :
+      (placeOfEmb σ).asIdeal ≤ Cohomology.centerPrime E (valuation.comap σ).valuationSubring := by
+    intro x hx
+    exact Cohomology.mem_centerPrime.2
+      ((isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.mp ((mem_placeOfEmb σ x).1 hx))
+  exact (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centerPrime h_center).isEquiv
 
 attribute [irreducible] placeOfEmb
 
@@ -456,7 +450,8 @@ abbrev inducedPrime [PadicIso p] (σ : E →+* ℂ) : FinPlace E := placeOfEmb (
 /-- The prime `New.placeOfEmb σ` contains `p`, as `‖p‖ < 1` in `F`. -/
 @[simp high]
 lemma natCast_mem_placeOfEmb : (p : 𝓞 E) ∈ (placeOfEmb σ).asIdeal := by
-  simpa [norm_p_eq_inv] using inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
+  rw [placeOfEmb]
+  exact σ.natCast_p_mem_padicPrime p
 
 variable [CharZero F] in
 /-- The subfield `ℚ_p(σ E)` of `F` generated over `ℚ_p` by the image of `σ` is finite over `ℚ_p`. -/
@@ -481,11 +476,7 @@ lemma exists_placeOfEmb_extension :
       (∀ x : E, φ (algebraMap E (LocField (placeOfEmb σ)) x) = σ x) ∧
       (∀ x : LocField (placeOfEmb σ), φ x ∈ adjoin ℚ_[p] (Set.range σ)) ∧
       (valuation.comap φ).IsEquiv Valued.v := by
-  -- Both constructions pick out the integers whose images have norm less than one.
-  have h_prime : placeOfEmb σ = σ.padicPrime p := by
-    ext x
-    rw [mem_placeOfEmb, RingHom.mem_padicPrime_iff]
-  rw [h_prime]
+  rw [placeOfEmb]
   refine ⟨σ.adicCompletionExtension p, σ.continuous_adicCompletionExtension p,
     σ.adicCompletionExtension_coe p, ?_, ?_⟩
   · intro x
