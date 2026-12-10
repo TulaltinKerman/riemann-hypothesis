@@ -1,7 +1,7 @@
 module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
-import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -434,7 +434,9 @@ lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuati
     intro x hx
     exact Cohomology.mem_centerPrime.2
       ((isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.mp ((mem_placeOfEmb σ x).1 hx))
-  exact (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centerPrime h_center).isEquiv
+  have h_over : IsPlaceOver (valuation.comap σ).valuationSubring (placeOfEmb σ) :=
+    IsPlaceOver.of_le_centerPrime h_center
+  exact (isEquiv_valuation_valuationSubring _).trans h_over.isEquiv
 
 attribute [irreducible] placeOfEmb
 
