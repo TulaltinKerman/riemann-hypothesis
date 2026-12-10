@@ -12,12 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "6bdffde34b97b2c0e218da61534545b0313a8fd3"
-            module: "Lib.General.Algebra.FittingIdealsAndLengths"
-            path: "src/Lib/General/Algebra/FittingIdealsAndLengths.lean"
-          - sha: "4ca08412948174bb9f646dbba981b3930156fbb5"
-            module: "Lib.Analytic.QuadraticTwist"
-            path: "src/Lib/Analytic/QuadraticTwist.lean"
+          - sha: "f8e48828f6988c06593ff82ce447e3322c220f9d"
+            module: "Lib.General.Geometry.LineBundles"
+            path: "src/Lib/General/Geometry/LineBundles.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
