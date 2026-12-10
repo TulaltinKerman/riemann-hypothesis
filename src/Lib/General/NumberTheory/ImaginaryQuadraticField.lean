@@ -452,7 +452,8 @@ lemma map_sqrtNegDInt_sq (φ : 𝓞 (QuadField d) →+* R) : φ (sqrtNegDInt d) 
 lemma chiK_two {d : ℕ} [PrimeSevenModEight d] : chiK d 2 = 1 := by
   have h_mod : d % 8 = 7 := PrimeSevenModEight.mod_eight
   -- The second supplement to quadratic reciprocity: `(2 / d) = χ₈ d` for odd `d`.
-  rw [chiK_eq_legendreSym, at_two (by omega), χ₈_nat_eq_if_mod_eight,
+  have h_two : chiK d 2 = legendreSym d 2 := by simpa using chiK_eq_legendreSym d 2
+  rw [h_two, at_two (by omega), χ₈_nat_eq_if_mod_eight,
     ite_eq_right (by omega), ite_eq_left (.inr h_mod)]
 
 /-- For a prime `d ≡ 7 mod 8`, an odd prime `p` and a square root `x` of `-d` in a ring `R` of
