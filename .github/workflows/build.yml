@@ -12,13 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "6429eed6995118966c88813291e9a4d830c8b347"
-            module: "Lib.Cohomology.Hodge.FixedPointFormula"
-            path: "src/Lib/Cohomology/Hodge/FixedPointFormula.lean"
-          - sha: "b63f0dca2191b1d7eedb856ac864694b82b66a14"
+          - sha: "4e1d50ee5406a3215610515460899c32817b2f1f"
             module: "Lib.DiscreteSeries.Holomorphic.PeaksAwayFromCusp"
             path: "src/Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp.lean"
-          - sha: "d552d4809b1489bcfb272328932c1e8c87924bc0"
+          - sha: "f804790dddf53eb3e839e0803cf09e82d72545c2"
             module: "Lib.ClassField.Places.ValuationSubrings"
             path: "src/Lib/ClassField/Places/ValuationSubrings.lean"
     runs-on: ubuntu-latest
