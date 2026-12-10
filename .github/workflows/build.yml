@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-three-proof-cleanups-dec10-round2]
+    branches: [verify-lean-proof-cleanups-dec10-late]
 permissions:
   contents: read
 jobs:
@@ -12,12 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ca801d1b44a371e44c07b658ac39db63f4dbfe76"
-            module: "Lib.General.Algebra.FittingIdealsAndLengths"
-            path: "src/Lib/General/Algebra/FittingIdealsAndLengths.lean"
-          - sha: "ec403e1edc2b162cbaa31c88e19b410c31a0cb1d"
-            module: "Lib.Analytic.QuadraticTwist"
-            path: "src/Lib/Analytic/QuadraticTwist.lean"
+          - sha: "6429eed6995118966c88813291e9a4d830c8b347"
+            module: "Lib.Cohomology.Hodge.FixedPointFormula"
+            path: "src/Lib/Cohomology/Hodge/FixedPointFormula.lean"
+          - sha: "b63f0dca2191b1d7eedb856ac864694b82b66a14"
+            module: "Lib.DiscreteSeries.Holomorphic.PeaksAwayFromCusp"
+            path: "src/Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp.lean"
+          - sha: "d552d4809b1489bcfb272328932c1e8c87924bc0"
+            module: "Lib.ClassField.Places.ValuationSubrings"
+            path: "src/Lib/ClassField/Places/ValuationSubrings.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -28,7 +31,7 @@ jobs:
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin b658792497a90b549d198a41154a073a0ebd3b08:refs/ci/cache-baseline
+          git fetch --no-tags --depth=200 origin ad8a6291bfa0daef125ed7b088adfa11a0722a19:refs/ci/cache-baseline
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
