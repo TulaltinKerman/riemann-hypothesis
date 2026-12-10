@@ -12,15 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "f1374fe602f5d9cd102eb7cdbc736953f25a88b5"
+          - sha: "0741bfe6a2960e2e8f2dbde7338ad005d29e981b"
             module: "Lib.General.Algebra.AdicCompletion"
             path: "src/Lib/General/Algebra/AdicCompletion.lean"
-          - sha: "9c41ae3f2a81d6e9fdaaedabfd096a15a5c9860b"
-            module: "Lib.Analytic.DirichletTheta"
-            path: "src/Lib/Analytic/DirichletTheta.lean"
-          - sha: "6bb3313f36b4926cab887aa0f34c1dad779ab837"
-            module: "Lib.Cohomology.Hodge.DiagonalClass"
-            path: "src/Lib/Cohomology/Hodge/DiagonalClass.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
