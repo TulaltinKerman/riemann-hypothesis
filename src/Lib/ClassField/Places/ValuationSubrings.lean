@@ -426,8 +426,10 @@ def placeOfEmb : FinPlace E := σ.padicPrime p
 private lemma asIdeal_placeOfEmb :
     (placeOfEmb σ).asIdeal = Cohomology.centerPrime E (valuation.comap σ).valuationSubring := by
   ext x
-  exact (σ.mem_padicPrime_iff p).trans
-    (Cohomology.mem_centerPrime.trans (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm).symm
+  have h_center : x ∈ Cohomology.centerPrime E (valuation.comap σ).valuationSubring ↔
+      ‖σ x‖ < 1 :=
+    Cohomology.mem_centerPrime.trans (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
+  exact (σ.mem_padicPrime_iff p).trans h_center.symm
 
 @[simp]
 lemma mem_placeOfEmb (x : 𝓞 E) : x ∈ (placeOfEmb σ).asIdeal ↔ ‖σ x‖ < 1 := by
