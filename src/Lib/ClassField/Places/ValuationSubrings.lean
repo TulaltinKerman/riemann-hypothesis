@@ -422,21 +422,23 @@ lemma norm_ringOfIntegers_le (x : 𝓞 E) : ‖σ x‖ ≤ 1 := norm_le_one_of_i
 of `E` lies in it exactly when `‖σ x‖ < 1` (`New.mem_placeOfEmb`). -/
 def placeOfEmb : FinPlace E := σ.padicPrime p
 
+-- The library prime is the centre of the valuation induced by the embedding.
+private lemma asIdeal_placeOfEmb :
+    (placeOfEmb σ).asIdeal = Cohomology.centerPrime E (valuation.comap σ).valuationSubring := by
+  ext x
+  exact (σ.mem_padicPrime_iff p).trans
+    (Cohomology.mem_centerPrime.trans (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm).symm
+
 @[simp]
-lemma mem_placeOfEmb (x : 𝓞 E) : x ∈ (placeOfEmb σ).asIdeal ↔ ‖σ x‖ < 1 :=
-  σ.mem_padicPrime_iff p
+lemma mem_placeOfEmb (x : 𝓞 E) : x ∈ (placeOfEmb σ).asIdeal ↔ ‖σ x‖ < 1 := by
+  rw [asIdeal_placeOfEmb]
+  exact Cohomology.mem_centerPrime.trans (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
 
 /-- The valuation `‖σ ·‖` on `E` is equivalent to the valuation of `E` at the prime
 `New.placeOfEmb σ`. -/
-lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) := by
-  have h_center :
-      (placeOfEmb σ).asIdeal ≤ Cohomology.centerPrime E (valuation.comap σ).valuationSubring := by
-    intro x hx
-    exact Cohomology.mem_centerPrime.2
-      ((isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.mp ((mem_placeOfEmb σ x).1 hx))
-  have h_over : IsPlaceOver (valuation.comap σ).valuationSubring (placeOfEmb σ) :=
-    IsPlaceOver.of_le_centerPrime h_center
-  exact (isEquiv_valuation_valuationSubring _).trans h_over.isEquiv
+lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) :=
+  (isEquiv_valuation_valuationSubring _).trans
+    (IsPlaceOver.of_le_centerPrime (asIdeal_placeOfEmb σ).le).isEquiv
 
 attribute [irreducible] placeOfEmb
 
@@ -452,8 +454,7 @@ abbrev inducedPrime [PadicIso p] (σ : E →+* ℂ) : FinPlace E := placeOfEmb (
 /-- The prime `New.placeOfEmb σ` contains `p`, as `‖p‖ < 1` in `F`. -/
 @[simp high]
 lemma natCast_mem_placeOfEmb : (p : 𝓞 E) ∈ (placeOfEmb σ).asIdeal := by
-  rw [placeOfEmb]
-  exact σ.natCast_p_mem_padicPrime p
+  simpa [norm_p_eq_inv] using inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
 
 variable [CharZero F] in
 /-- The subfield `ℚ_p(σ E)` of `F` generated over `ℚ_p` by the image of `σ` is finite over `ℚ_p`. -/
