@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "7364392dc84f33e65709e240306f222268829a6e"
+          - sha: "9cc3848ee8a8bc045b4a8cf92aa298ba03e3a905"
             module: "Lib.ClassField.Places.ValuationSubrings"
             path: "src/Lib/ClassField/Places/ValuationSubrings.lean"
     runs-on: ubuntu-latest
