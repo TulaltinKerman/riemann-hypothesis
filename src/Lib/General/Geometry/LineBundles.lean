@@ -586,8 +586,7 @@ lemma mono {V : X.Opens} (h_le : V ≤ U) : f.IsRegularOn V :=
 lemma mul {V : X.Opens} (hg : g.IsRegularOn V) :
     (f * g).IsRegularOn (U ⊓ V) := by
   intro A B φ t ht
-  obtain ⟨htU, htV⟩ : LandsIn t U ∧ LandsIn t V := landsIn_inf.1 ht
-  simp [hf φ t htU, hg φ t htV]
+  simp [hf φ t (landsIn_inf.1 ht).1, hg φ t (landsIn_inf.1 ht).2]
 
 /-- Let `p : Y ⟶ X` be quasi-compact and scheme-theoretically dominant, and let `V` be an open
 cover of `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
@@ -686,9 +685,8 @@ lemma IsSection.mul (hs : L.IsSection s) {r : κ → PointFn X} (hr : M.IsSectio
     (L.mul M).IsSection fun i : ι × κ ↦ s i.1 * r i.2 := by
   refine ⟨fun i ↦ (hs.1 i.1).mul (hr.1 i.2), ?_⟩
   rintro ⟨a, b⟩ ⟨c, d⟩ A t hi hj
-  obtain ⟨ha, hb⟩ : LandsIn t (L.opens a) ∧ LandsIn t (M.opens b) := by simpa using hi
-  obtain ⟨hc, hd⟩ : LandsIn t (L.opens c) ∧ LandsIn t (M.opens d) := by simpa using hj
-  simp [hs.2 a c A t ha hc, hr.2 b d A t hb hd, mul_mul_mul_comm]
+  simp [hs.2 a c A t (landsIn_inf.1 hi).1 (landsIn_inf.1 hj).1,
+    hr.2 b d A t (landsIn_inf.1 hi).2 (landsIn_inf.1 hj).2, mul_mul_mul_comm]
 
 /-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, let `w` be a section of the pullback of
 `M ⊗ L⁻¹` along `π` whose value at a point of `Y` depends only on its image in `X`, and let `s` be
@@ -833,8 +831,7 @@ lemma IsIsomorphic.refl : K.IsIsomorphic K := by
     rw [← K.transition_trans a c b A t ha hc hb, ← K.transition_trans c d b A t hc hd hb]
     ring
   · rintro ⟨a, b⟩ A t hi
-    obtain ⟨ha, hb⟩ : LandsIn t (K.opens a) ∧ LandsIn t (K.opens b) := by simpa using hi
-    exact isUnit_transition K ha hb
+    exact isUnit_transition K (landsIn_inf.1 hi).1 (landsIn_inf.1 hi).2
 
 /-- A line bundle `L` that is isomorphic to a line bundle `M` with a frame has a frame itself. -/
 lemma IsIsomorphic.exists_isFrame (h_iso : L.IsIsomorphic M)
@@ -875,8 +872,7 @@ lemma mul {v : κ → PointFn X} (hv : M.IsFrame v) :
     (L.mul M).IsFrame fun i : ι × κ ↦ u i.1 * v i.2 := by
   refine ⟨hu.1.mul hv.1, ?_⟩
   rintro ⟨a, b⟩ A t hi
-  obtain ⟨ha, hb⟩ : LandsIn t (L.opens a) ∧ LandsIn t (M.opens b) := by simpa using hi
-  exact (hu.2 a A t ha).mul (hv.2 b A t hb)
+  exact (hu.2 a A t (landsIn_inf.1 hi).1).mul (hv.2 b A t (landsIn_inf.1 hi).2)
 
 /-- Let `e : κ → ι` send each open of `M` into an open of `L`, and let the transition function
 `M.transition a b` agree with `L.transition (e a) (e b)` at the points of
