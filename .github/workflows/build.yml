@@ -12,10 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "4e1d50ee5406a3215610515460899c32817b2f1f"
-            module: "Lib.DiscreteSeries.Holomorphic.PeaksAwayFromCusp"
-            path: "src/Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp.lean"
-          - sha: "f804790dddf53eb3e839e0803cf09e82d72545c2"
+          - sha: "7364392dc84f33e65709e240306f222268829a6e"
             module: "Lib.ClassField.Places.ValuationSubrings"
             path: "src/Lib/ClassField/Places/ValuationSubrings.lean"
     runs-on: ubuntu-latest
