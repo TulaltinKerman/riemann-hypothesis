@@ -1,8 +1,8 @@
-name: Verify independent Lean proof cleanups
+name: Verify diagonal chart proof on the upstream test-merge tree
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-bessel-character-laws-dec12]
+    branches: [verify-lean-diagonal-upstream-tree-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,20 +12,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ccca23fabbb413118823569e3cf76ce042613b0c"
-            module: "New.Spanning.Unfolding.TermStructure New.Spanning.MainTerm.GlobalToLocal"
-            path: "src/New/Spanning/Unfolding/BesselLevelStructure.lean"
+          - sha: "533a81795c5e0ae7045a6a867546097d072a31b1"
+            module: "Lib.Cohomology.Hodge.DiagonalClass"
+            path: "src/Lib/Cohomology/Hodge/DiagonalClass.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: leanprover-community/riemann-hypothesis
           ref: ${{ matrix.sha }}
           persist-credentials: false
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin 65de4a3902e669b4cdaa65fc850dbf37c25fe262:refs/ci/cache-baseline
+          git fetch --no-tags --depth=200 origin 182bdec1a278160ae93d29cf5e31efe5145095e9:refs/ci/cache-baseline
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -49,8 +50,8 @@ jobs:
           SOURCE: ${{ matrix.path }}
         run: |
           ulimit -Sn "$(ulimit -Hn)"
-          lake build $MODULE 2>&1 | tee target.log
-          if grep -E 'declaration uses.*sorry' target.log || grep -E 'warning: .*\/(Unfolding/BesselLevelStructure|Unfolding/TermStructure|MainTerm/GlobalToLocal)\.lean:' target.log; then
+          lake build "$MODULE" 2>&1 | tee target.log
+          if grep -E 'declaration uses.*sorry' target.log || grep -F "warning: $SOURCE:" target.log; then
             exit 1
           fi
       - name: Build the project
