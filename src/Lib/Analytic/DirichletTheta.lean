@@ -16,6 +16,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
 import TauCeti.NumberTheory.LSeries.GaussianTheta.Poisson
+import TauCeti.NumberTheory.LSeries.ThetaInversion
 
 /-!
 # Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
@@ -294,20 +295,9 @@ theorem norm_gaussianThetaSeries_inv (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) =
     (hχ : χ.IsPrimitive) (ht : 0 < t) :
     ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) (q * t)⁻¹‖ =
       ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) t‖ := by
-  have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
-  -- `q 𝓕⁻ χ` is a Gauss sum, of modulus `√q`, times the conjugate of `χ`, and `w` is real.
-  have h_dual (u : ℝ) : √q * ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u‖ =
-      ‖gaussianTheta j (fun n : ℕ ↦ χ n) u‖ := by
-    have h_coeff (n : ZMod q) : 𝓕⁻ χ n = (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (χ n) := by
-      rw [invDFT_apply', hχ.fourierTransform_eq_inv_mul_gaussSum, neg_neg, smul_eq_mul,
-        χ.star_apply', mul_comm (χ⁻¹ n), mul_assoc]
-    have h_theta : gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) u =
-        (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
-      simp [TauCeti.gaussianTheta_def, tsum_star, h_coeff, mul_assoc, ← tsum_mul_left]
-    simp [h_theta, DirichletCharacter.norm_gaussSum_stdAddChar hχ, field]
-  rw [TauCeti.norm_gaussianThetaSeries, TauCeti.norm_gaussianThetaSeries, ← h_dual,
-    ← gaussianTheta_poisson_summation hχ_ne hχ_parity ht, sqrt_inv, sqrt_mul hq.le]
-  simp [field, sq_sqrt ht.le]
+  -- The library symmetry also holds for nonpositive t; keep ht in the public statement.
+  have _ := ht
+  simpa only [one_div] using (hχ.norm_gaussianThetaSeries_inv hχ_ne j hχ_parity t).symm
 
 /-- For `χ ≠ 1` of parity `j ∈ {0, 1}` modulo `q` and `t > 0` the sum `∑_{n ≥ 1} χ(n) w(n t)`, with
 `w(z) = z ^ j e^(-π z²)`, has absolute value at most `3 e q e^(-t)`: trivially for `t ≥ 1`, by
