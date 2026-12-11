@@ -57,6 +57,7 @@ jobs:
         shell: bash
         env:
           SOURCE: ${{ matrix.path }}
+          MODULE: ${{ matrix.module }}
         run: |
           ulimit -Sn "$(ulimit -Hn)"
           git show "refs/ci/cache-baseline:$SOURCE" > "$RUNNER_TEMP/original.lean"
@@ -91,6 +92,6 @@ jobs:
           for variant in original patch; do
             echo "==== ${variant} ===="
             python3 "$RUNNER_TEMP/instrument-uniformisation.py" "$RUNNER_TEMP/$variant.lean" "$SOURCE" "$variant"
-            lake env lean "$SOURCE" 2>&1 | tee "$RUNNER_TEMP/$variant.heartbeats"
+            lake build "$MODULE" 2>&1 | tee "$RUNNER_TEMP/$variant.heartbeats"
             grep -Ei 'heartbeats' "$RUNNER_TEMP/$variant.heartbeats"
           done
