@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-rescaled-uniformisation-dec12]
+    branches: [verify-lean-isogeny-taylor-rescaling-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ee694834bb9aabfb9919563efac4fa77e11b8616"
-            module: "Lib.Shimura.IntegralModel.UniversalFamily"
-            path: "src/Lib/Shimura/IntegralModel/UniversalFamily.lean"
+          - sha: "af42844401227e6d81ca5a1b8c1f1e0290bd5295"
+            module: "New.Derivatives.FormalGroup.FrobeniusCongruence"
+            path: "src/New/Derivatives/FormalGroup/FrobeniusCongruence.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -49,8 +49,8 @@ jobs:
           SOURCE: ${{ matrix.path }}
         run: |
           ulimit -Sn "$(ulimit -Hn)"
-          lake build "$MODULE" 2>&1 | tee target.log
-          if grep -E 'declaration uses.*sorry' target.log || grep -F "warning: $SOURCE:" target.log; then
+          lake build "$MODULE" Lib.CM.FormalGroup.InseparableDegree 2>&1 | tee target.log
+          if grep -E 'declaration uses.*sorry' target.log || grep -E 'warning: .*\/(IntegralSections|IsogenyIntegrality|InseparableDegree|FrobeniusCongruence)\.lean:' target.log; then
             exit 1
           fi
       - name: Build the project
