@@ -264,21 +264,22 @@ lemma exists_ellVal_eval_eq_gaussVal (ρ : ℚ≥0) (f : (intQpBar ℓ)[X]) :
     ∃ y : intQpBar ℓ, (ρ : ℝ≥0) ≤ ellVal y.val ∧ ellVal (f.eval y).val = gaussVal ρ f := by
   simpa using exists_forall_ellVal_eval_eq_gaussVal ρ fun _ : Unit ↦ f
 
-/-- For an integral element `α` the Gauss valuation of radius `ρ` of the linear polynomial `Y - α`
-is `min(v(α), ρ)`, where `v = ellVal`: evaluation at `0` and the leading coefficient
-give `≤`, and a generic point gives `≥`. -/
+/-- The Gauss valuation of `Y - α` is `min(v(α), ρ)`: its constant coefficient contributes
+`v(α)`, its linear coefficient contributes `ρ`, and the remaining coefficients have infinite
+valuation. -/
 lemma gaussVal_X_sub_C (α : intQpBar ℓ) :
     gaussVal ρ (X - C α : (intQpBar ℓ)[X]) = min (ellVal α.val) (ρ : ℝ≥0) := by
-  refine le_antisymm (le_min ?_ ?_) ?_
-  · have h_eval : (X - C α : (intQpBar ℓ)[X]).eval 0 = -α := by simp
-    rw [← ellVal_neg α, ← h_eval]
-    exact gaussVal_le_eval_zero (X - C α)
+  refine le_antisymm (le_min ?_ ?_) (le_iInf fun i ↦ ?_)
+  · simpa [coeff_sub, ellVal_neg] using gaussVal_le_coeff (ρ := ρ) (X - C α) 0
   · simpa using gaussVal_le_of_isUnit_coeff (ρ := ρ) (g := X - C α) (d := 1) (by simp)
-  · obtain ⟨y, hy, h_eq⟩ := exists_ellVal_eval_eq_gaussVal ρ (X - C α : (intQpBar ℓ)[X])
-    calc min (ellVal α.val) (ρ : ℝ≥0) ≤ min (ellVal y.val) (ellVal α.val) :=
-          (min_comm _ _).trans_le (min_le_min_right _ hy)
-      _ ≤ ellVal (y - α).val := min_ellVal_le_ellVal_sub y α
-      _ = gaussVal ρ (X - C α) := by rw [← h_eq, eval_sub, eval_X, eval_C]
+  · have h_one : ellVal (1 : intQpBar ℓ).val = 0 :=
+      ellVal_eq_zero_iff_isUnit.2 isUnit_one
+    rcases i with _ | (_ | i)
+    · simpa [coeff_sub, ellVal_neg] using
+        (min_le_left (ellVal α.val) ((ρ : ℝ≥0) : ℝ≥0∞))
+    · simpa [coeff_sub, h_one] using
+        (min_le_right (ellVal α.val) ((ρ : ℝ≥0) : ℝ≥0∞))
+    · simp [coeff_sub, coeff_X, coeff_C, ellVal_zero]
 
 /-- For a prime `ℓ`, a radius `ρ ≥ 0` and a multiset `R` of integral elements (elements of the
 valuation ring `intQpBar ℓ` of ℚ̄_ℓ), the Gauss valuation `gaussVal ρ` of `∏ (Y - α)` is
