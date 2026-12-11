@@ -213,7 +213,8 @@ variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [NormedAddComm
 /-- The bound `‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ`; for `x = ∞` the left side is `0`. -/
 lemma enorm_toReal_smul_le (x : ENNReal) (v : V) : ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
   rw [eNorm_smul, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg]
-  gcongr <;> exact ENNReal.ofReal_toReal_le
+  gcongr
+  exact ENNReal.ofReal_toReal_le
 
 /-- Let `φ` be measurable with values in `[0, ∞]` and `F` almost everywhere strongly measurable.
 If `∫⁻ φ ‖F‖` is finite, then `φ • F` is integrable (`φ = ∞` is read as `0`). -/
