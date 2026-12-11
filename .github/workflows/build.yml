@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-continuous-dec11-b]
+    branches: [verify-lean-continuous-dec11-c]
 permissions:
   contents: read
 jobs:
@@ -12,15 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "b0f37aa7e803dde47afa196a2d4b892942c0b823"
-            module: "New.Congruences.FirstOrder.FittingBlock"
-            path: "src/New/Congruences/FirstOrder/FittingBlock.lean"
-          - sha: "6bf03933127b689b58f68499ff5fd81d1fce2754"
-            module: "Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors"
-            path: "src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean"
-          - sha: "5757f46a06c6433a8e6032bced9e17be201a4672"
-            module: "Lib.General.Geometry.EtaleCharts"
-            path: "src/Lib/General/Geometry/EtaleCharts.lean"
+          - sha: "350c0585b0370e2cfe56be56277aa7f37f1ed703"
+            module: "Lib.ClassField.Global.ArtinMap"
+            path: "src/Lib/ClassField/Global/ArtinMap.lean"
+          - sha: "d90e5b91f221b853466a6497cc0b05821772f25d"
+            module: "Lib.General.Geometry.DenseComplexPoints"
+            path: "src/Lib/General/Geometry/DenseComplexPoints.lean"
+          - sha: "181ad017181eede2089c45081708afd9c9c4a6c8"
+            module: "Lib.Analytic.Primes"
+            path: "src/Lib/Analytic/Primes.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
