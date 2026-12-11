@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-orbit-diagonal-inverse-dec11]
+    branches: [verify-lean-climbing-monotonicity-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "c32fc14d2738397b9c7cd9ead25ae351eb94f671"
-            module: "Lib.DiscreteSeries.Character.OpenOrbitIntegral"
-            path: "src/Lib/DiscreteSeries/Character/OpenOrbitIntegral.lean"
+          - sha: "300f75c937fdcc3fd6fa12a3ea1defe873626cf2"
+            module: "New.Spanning.Unfolding.Climbing"
+            path: "src/New/Spanning/Unfolding/Climbing.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
