@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "c7f753420f767b069e829029c244f275831bda7f"
+          - sha: "0e1a415ea3c7b90a35404df8f2243f28e95fc007"
             module: "Lib.General.Measure.IntegralOperators"
             path: "src/Lib/General/Measure/IntegralOperators.lean"
     runs-on: ubuntu-latest
