@@ -578,10 +578,12 @@ lemma hasPartitions_locConstCoeff {Λ : Ab} :
     ext x
     · refine congrArg x.down ?_
       change PrimeSpectrum.comap π ((primeSpectrumProd B₁.obj B₂.obj).symm (.inl _)) = _
-      rw [primeSpectrumProd_symm_inl, ← PrimeSpectrum.comap_comp_apply, π, RingHom.fst_comp_prod]
+      rw [primeSpectrumProd_symm_inl, ← PrimeSpectrum.comap_comp_apply]
+      simp only [π, RingHom.fst_comp_prod]
     · refine congrArg x.down ?_
       change PrimeSpectrum.comap π ((primeSpectrumProd B₁.obj B₂.obj).symm (.inr _)) = _
-      rw [primeSpectrumProd_symm_inr, ← PrimeSpectrum.comap_comp_apply, π, RingHom.snd_comp_prod]
+      rw [primeSpectrumProd_symm_inr, ← PrimeSpectrum.comap_comp_apply]
+      simp only [π, RingHom.snd_comp_prod]
 
 end New.Variety
 
