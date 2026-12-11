@@ -12,13 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "0dee9dba19f6f3bde6945bf25792ae0209db3b74"
-            module: "Lib.General.NumberTheory.LargeResidueField"
-            path: "src/Lib/General/NumberTheory/LargeResidueField.lean"
-          - sha: "b27803328f18fa7fc853f54e659490ba7b630c2e"
-            module: "Lib.General.Analysis.MeanValueAndTaylor"
-            path: "src/Lib/General/Analysis/MeanValueAndTaylor.lean"
-          - sha: "a0f64942fc60bd2e20b662ff8d8b100e22acd4e1"
+          - sha: "2673d3a64eb830f86092eebec97bd3c86d203106"
             module: "Lib.Cohomology.Etale.DenseSubfunctors"
             path: "src/Lib/Cohomology/Etale/DenseSubfunctors.lean"
     runs-on: ubuntu-latest
