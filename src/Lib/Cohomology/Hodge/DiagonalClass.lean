@@ -137,7 +137,8 @@ private lemma EtaleChart.diag_mem_locus_away (a : EtaleChart d X)
     (z, z) ∈ ((a.prod a).away e).locus.obj K := by
   -- `e` is a unit at a diagonal pair
   have hz_prod : (z, z) ∈ (a.prod a).locus.obj K := (a.mem_locus_prod_iff a).2 ⟨hz, hz⟩
-  obtain ⟨χ, hχ⟩ := (a.prod a).mem_locus_iff.1 hz_prod
+  obtain ⟨χ : a.coordRing ⊗ a.coordRing ⟶ K,
+    hχ : (X ⊗ X).map χ (a.prod a).point = (z, z)⟩ := (a.prod a).mem_locus_iff.1 hz_prod
   have h_eq : X.map χ (a.prod a).point.fst = X.map χ (a.prod a).point.snd :=
     (congrArg Prod.fst hχ).trans (congrArg Prod.snd hχ).symm
   have h_unit : IsUnit (χ e) := h_unit_diag K χ h_eq
@@ -220,7 +221,8 @@ private lemma subsingleton_hodgeH_offDiagonal_of_isLocalSymbol
     {m : ℕ} (hm : m < d) :
     Subsingleton (HodgeH (relFreeAb ((offDiagonal X).preimage c.locus.ι)) m) := by
   -- Such a chart `c`, with the coordinates of `U`, has differences that cut out the diagonal.
-  obtain ⟨χ, hχ⟩ := U.mem_locus_iff.1 (hc c.coordRing c.point_mem_locus)
+  obtain ⟨χ : U.coordRing ⟶ c.coordRing, hχ⟩ :=
+    U.mem_locus_iff.1 (hc c.coordRing c.point_mem_locus)
   have h_diff : χ ∘ (U.coordinate ∘ Fin.castAdd d - U.coordinate ∘ Fin.natAdd d) =
       (χ ∘ U.coordinate) ∘ Fin.castAdd d - (χ ∘ U.coordinate) ∘ Fin.natAdd d :=
     funext fun j ↦ map_sub χ.hom _ _
