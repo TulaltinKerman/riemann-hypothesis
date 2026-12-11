@@ -1,8 +1,8 @@
-name: Check compatibility of five independent Lean patches
+name: Check compatibility on the current Lean main branch
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-five-pr-compatibility-dec12]
+    branches: [verify-lean-seven-pr-current-main-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "65de4a3902e669b4cdaa65fc850dbf37c25fe262"
+          - sha: "42387d3b108f8c52cb3dd866d7f72891ba4fb86e"
             module: "Combined integration build"
             path: "src/New/Derivatives/FormalGroup/FrobeniusCongruence.lean"
     runs-on: ubuntu-latest
@@ -20,12 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          repository: leanprover-community/riemann-hypothesis
           ref: ${{ matrix.sha }}
+          fetch-depth: 500
           persist-credentials: false
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin 65de4a3902e669b4cdaa65fc850dbf37c25fe262:refs/ci/cache-baseline
+          git update-ref refs/ci/cache-baseline 42387d3b108f8c52cb3dd866d7f72891ba4fb86e
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -45,26 +47,27 @@ jobs:
       - name: Combine the exact reviewed branch heads on the pinned base
         shell: bash
         env:
-          START: "65de4a3902e669b4cdaa65fc850dbf37c25fe262"
-          HEADS: "894c59f76938b23592f447ad4e3118e633b93f72 87101dc5712528687203409a5011a46da0c74347 ee694834bb9aabfb9919563efac4fa77e11b8616 af42844401227e6d81ca5a1b8c1f1e0290bd5295 697579d0ea80ab518845a5000057897ac7ed55c0"
+          START: "42387d3b108f8c52cb3dd866d7f72891ba4fb86e"
+          HEADS: "894c59f76938b23592f447ad4e3118e633b93f72 87101dc5712528687203409a5011a46da0c74347 ee694834bb9aabfb9919563efac4fa77e11b8616 af42844401227e6d81ca5a1b8c1f1e0290bd5295 697579d0ea80ab518845a5000057897ac7ed55c0 b9fff2dd78ca6582c55a218d7ac63a617878ff40 0f077c27144c95b365c7fe3fedf041e044cfe71a"
         run: |
           test "$(git rev-parse HEAD)" = "$START"
-          git fetch --no-tags --depth=30 origin $HEADS
+          git fetch --no-tags https://github.com/TulaltinKerman/riemann-hypothesis.git $HEADS
           for commit in $HEADS; do
-            git merge-base --is-ancestor "$START" "$commit"
+            git merge-base --is-ancestor "65de4a3902e669b4cdaa65fc850dbf37c25fe262" "$START"
+            test -n "$(git merge-base "$START" "$commit")"
             git -c user.name="Lean CI" -c user.email="lean-ci@example.invalid" merge --no-ff --no-edit "$commit"
           done
           git diff --check "$START" HEAD
           git diff --name-only "$START" HEAD | tee combined-files.txt
-          test "$(wc -l < combined-files.txt)" -eq 10
+          test "$(wc -l < combined-files.txt)" -eq 12
           test -z "$(grep -Ev '^src/.*\.lean$' combined-files.txt)"
-          git log --format='%H %P %s' -5
+          git log --format='%H %P %s' -7
       - name: Build the project
         shell: bash
         run: |
           ulimit -Sn "$(ulimit -Hn)"
           lake build 2>&1 | tee build.log
-          if grep -E 'declaration uses.*sorry|warning: .*\/(MatrixPolynomials|EmbeddingsAndDifferent|UniversalFamily|IntegralSections|IsogenyIntegrality|InseparableDegree|FrobeniusCongruence|Adeles/Basic|SchwartzBruhat|ChainValuation)\.lean:' build.log; then exit 1; fi
+          if grep -E 'declaration uses.*sorry|warning: .*\/(MatrixPolynomials|EmbeddingsAndDifferent|UniversalFamily|IntegralSections|IsogenyIntegrality|InseparableDegree|FrobeniusCongruence|Adeles/Basic|SchwartzBruhat|ChainValuation|PadicLimitsValuation|DiagonalClass)\.lean:' build.log; then exit 1; fi
       - name: Check the axioms of the five theorems
         shell: bash
         run: |
