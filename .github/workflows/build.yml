@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-diagonal-permutation-dec12]
+    branches: [verify-lean-rescaled-uniformisation-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "085684266bafcfdd2fd67102a217735482bda9d5"
-            module: "Lib.LocalGL.Iwahori.ParahoricStructure"
-            path: "src/Lib/LocalGL/Iwahori/ParahoricStructure.lean"
+          - sha: "ee694834bb9aabfb9919563efac4fa77e11b8616"
+            module: "Lib.Shimura.IntegralModel.UniversalFamily"
+            path: "src/Lib/Shimura/IntegralModel/UniversalFamily.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
