@@ -101,12 +101,6 @@ abbrev permGL : Perm n →* GL n R := permMatrixHom.toHomUnits
 
 lemma permGL_mem_intGL : permGL σ ∈ intGL n O := ⟨permGL σ, by aesop⟩
 
-/-- Moving `diagGL t` past `permGL σ` permutes the diagonal entries to `t ∘ σ`, used in
-`QuadraticRelation.lean` (`conj_monomial_mem_blockParahoric_of_lower`). -/
-lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
-    diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
-  aesop
-
 /-- The diagonal matrices in the RH and Tau Ceti conventions agree. -/
 lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=
   Units.ext (by rw [coe_diagGL, TauCeti.diagGL_coe])
@@ -114,6 +108,19 @@ lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=
 /-- The permutation matrices in the RH and Tau Ceti conventions agree. -/
 lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
   Units.ext (by rw [TauCeti.permutationGL_coe]; rfl)
+
+/-- Moving `diagGL t` past `permGL σ` permutes the diagonal entries to `t ∘ σ`, used in
+`QuadraticRelation.lean` (`conj_monomial_mem_blockParahoric_of_lower`). -/
+lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
+    diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
+  have ht : (t ∘ σ) ∘ (σ⁻¹ : Perm n) = t := by
+    funext i
+    exact congrArg t (σ.apply_symm_apply i)
+  have h := TauCeti.mul_diagGL_of_coe_eq_permMatrix (TauCeti.permutationGL (k := R) σ)
+    σ⁻¹ (TauCeti.permutationGL_coe σ) (t ∘ σ)
+  rw [ht] at h
+  rw [diagGL_eq_tauCeti t, diagGL_eq_tauCeti (t ∘ σ), permGL_eq_tauCeti]
+  exact h.symm
 
 variable {i j : n} (hij : i ≠ j) {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
