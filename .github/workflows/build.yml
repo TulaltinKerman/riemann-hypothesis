@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-three-proof-cleanups-dec10-round2]
+    branches: [verify-lean-continuous-dec11-a]
 permissions:
   contents: read
 jobs:
@@ -12,12 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ca801d1b44a371e44c07b658ac39db63f4dbfe76"
-            module: "Lib.General.Algebra.FittingIdealsAndLengths"
-            path: "src/Lib/General/Algebra/FittingIdealsAndLengths.lean"
-          - sha: "ec403e1edc2b162cbaa31c88e19b410c31a0cb1d"
-            module: "Lib.Analytic.QuadraticTwist"
-            path: "src/Lib/Analytic/QuadraticTwist.lean"
+          - sha: "2011b717c8b3b713084fca79b76fa9169d9e6a05"
+            module: "Lib.General.NumberTheory.FrobeniusOrbits"
+            path: "src/Lib/General/NumberTheory/FrobeniusOrbits.lean"
+          - sha: "f13dad23008e0d9a5654719e277293ccd4bbfa92"
+            module: "Lib.Cohomology.Etale.FilteredLimits"
+            path: "src/Lib/Cohomology/Etale/FilteredLimits.lean"
+          - sha: "3f941848f8d32da72e579cfc3d16a004eb5876f0"
+            module: "Lib.Analytic.DirichletTheta"
+            path: "src/Lib/Analytic/DirichletTheta.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -28,7 +31,7 @@ jobs:
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin b658792497a90b549d198a41154a073a0ebd3b08:refs/ci/cache-baseline
+          git fetch --no-tags --depth=200 origin f2af39bde25751934926e8ed4b6b86c9c5bdf3e0:refs/ci/cache-baseline
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
