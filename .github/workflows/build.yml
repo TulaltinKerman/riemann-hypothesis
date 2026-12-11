@@ -67,7 +67,7 @@ jobs:
 
           source = Path(sys.argv[1]).read_text()
           target = Path(sys.argv[2])
-          assert source.startswith("/-")
+          assert source.splitlines()[0] == "module"
           first_import = source.index("public import ")
           source = source[:first_import] + "import Mathlib.Util.CountHeartbeats\n" + source[first_import:]
           names = [
