@@ -744,6 +744,18 @@ variable {𝔰 : Shape} {E : Type} [Field E] [CMType E] {S : Filling E 𝔰}
 lemma unipotentChar_one : S.unipotentChar 1 = 1 := by
   simp [unipotentChar, simpleRootSum_eq_zero_of_mem_besselH]
 
+/-- The finite character is multiplicative on the Bessel subgroup, where the sum of the
+simple-root entries is additive. -/
+lemma unipotentChar_mul {u v : S.GFin} (hu : u ∈ besselS) (hv : v ∈ besselS) :
+    S.unipotentChar (u * v) = S.unipotentChar u * S.unipotentChar v := by
+  simp only [unipotentChar, simpleRootSum_mul hu hv, mul_add, AddChar.map_add_eq_mul]
+
+/-- Inverting a Bessel element inverts its finite character value. -/
+lemma unipotentChar_inv {u : S.GFin} (hu : u ∈ besselS) :
+    S.unipotentChar u⁻¹ = (S.unipotentChar u)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← unipotentChar_mul (inv_mem hu) hu, inv_mul_cancel, unipotentChar_one]
+
 /-- Strong approximation for the unipotent group 𝖴 = `besselU` of block upper unitriangular
 isometries. `K(M) = S.principalLevel` is the group of integral points of `S.GFin` that are congruent
 to `1` modulo `M`. For `x ∈ 𝖴(𝔸_f)` and any `y` in `S.GFin`, some rational `u ∈ 𝖴` has `y⁻¹ x⁻¹ u y`
