@@ -561,8 +561,9 @@ lemma hasPartitions_locConstCoeff {Λ : Ab} :
     -- `f` kills `e`, hence the ideal `(e)`, so it factors through the quotient
     exact ⟨⟨ofHom (lift _ f.hom.hom (by simp_all [mem_span_singleton']))⟩, by aesop⟩
   · -- the spectrum of `A ≃ B₁ × B₂` is the disjoint union of the two spectra
+    let π := (testIncl.map π₁).hom.prod (testIncl.map π₂).hom
     let spec_sum : PrimeSpectrum A.obj ≃ₜ PrimeSpectrum B₁.obj ⊕ PrimeSpectrum B₂.obj :=
-      (homeomorphOfRingEquiv (.ofBijective (RingHom.prod ..) h_bij)).trans primeSpectrumProdHomeo
+      (homeomorphOfRingEquiv (.ofBijective π h_bij)).trans primeSpectrumProdHomeo
     -- a locally constant function on a disjoint union is a pair of such functions
     let restrict (S T : Type) [TopologicalSpace S] [TopologicalSpace T] :
         LocallyConstant (S ⊕ T) Λ ≃ ULift (LocallyConstant S Λ) × ULift (LocallyConstant T Λ) :=
@@ -576,11 +577,11 @@ lemma hasPartitions_locConstCoeff {Λ : Ab} :
       (Equiv.ulift.trans ((LocallyConstant.congrLeft spec_sum).trans (restrict ..))).bijective
     ext x
     · refine congrArg x.down ?_
-      change comap _ ((primeSpectrumProd B₁.obj B₂.obj).symm (.inl _)) = _
-      rw [primeSpectrumProd_symm_inl, ← comap_comp_apply]
+      change PrimeSpectrum.comap π ((primeSpectrumProd B₁.obj B₂.obj).symm (.inl _)) = _
+      rw [primeSpectrumProd_symm_inl, ← PrimeSpectrum.comap_comp_apply, π, RingHom.fst_comp_prod]
     · refine congrArg x.down ?_
-      change comap _ ((primeSpectrumProd B₁.obj B₂.obj).symm (.inr _)) = _
-      rw [primeSpectrumProd_symm_inr, ← comap_comp_apply]
+      change PrimeSpectrum.comap π ((primeSpectrumProd B₁.obj B₂.obj).symm (.inr _)) = _
+      rw [primeSpectrumProd_symm_inr, ← PrimeSpectrum.comap_comp_apply, π, RingHom.snd_comp_prod]
 
 end New.Variety
 
