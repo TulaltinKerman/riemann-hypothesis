@@ -12,13 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "2011b717c8b3b713084fca79b76fa9169d9e6a05"
-            module: "Lib.General.NumberTheory.FrobeniusOrbits"
-            path: "src/Lib/General/NumberTheory/FrobeniusOrbits.lean"
-          - sha: "f13dad23008e0d9a5654719e277293ccd4bbfa92"
+          - sha: "6639b9fe7c0856cc1a3f0f674874f393e5d1caa9"
             module: "Lib.Cohomology.Etale.FilteredLimits"
             path: "src/Lib/Cohomology/Etale/FilteredLimits.lean"
-          - sha: "3f941848f8d32da72e579cfc3d16a004eb5876f0"
+          - sha: "8cb3def8a7e396f26e6cd4a293ed9fe288fff188"
             module: "Lib.Analytic.DirichletTheta"
             path: "src/Lib/Analytic/DirichletTheta.lean"
     runs-on: ubuntu-latest
