@@ -312,10 +312,11 @@ lemma conj_mem_unitriangular {lev : n → α} {u d : GL n R} (hd : d.val.BlockTr
     (hu : u ∈ unitriangular lev R) :
     d⁻¹ * u * d ∈ unitriangular lev R := by
   have hu_block : u ∈ TauCeti.unitriangularSubgroup lev R :=
-    TauCeti.mem_unitriangularSubgroup.2
+    (TauCeti.mem_unitriangularSubgroup lev).2
       (blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j h ↦ hu i j (not_lt.1 h))
-  have h_block := TauCeti.mem_unitriangularSubgroup.1
-    (TauCeti.conj_mem_unitriangularSubgroup (TauCeti.mem_blockTriangularGroup_iff.2 hd) hu_block)
+  have h_block : (d⁻¹ * u * d).val.BlockUnitriangular lev :=
+    (TauCeti.mem_unitriangularSubgroup lev).1
+      (TauCeti.conj_mem_unitriangularSubgroup (TauCeti.mem_blockTriangularGroup_iff.2 hd) hu_block)
   intro i j hij
   rcases hij.lt_or_eq with hlt | heq
   · rw [h_block.blockTriangular hlt, one_apply_ne fun h ↦ hlt.ne (congrArg lev h.symm)]
