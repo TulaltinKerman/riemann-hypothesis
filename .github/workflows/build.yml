@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-gauss-linear-dec11]
+    branches: [verify-lean-orbit-diagonal-inverse-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "b481fc5567cc9c64484e403ddaa91cdb01a4abff"
-            module: "Lib.General.NumberTheory.GaussValuation"
-            path: "src/Lib/General/NumberTheory/GaussValuation.lean"
+          - sha: "9e37a4cca48a8d7b4224020a7a03fd0e2aa3c4e1"
+            module: "Lib.DiscreteSeries.Character.OpenOrbitIntegral"
+            path: "src/Lib/DiscreteSeries/Character/OpenOrbitIntegral.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
