@@ -229,13 +229,16 @@ variable (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0)
   (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
 include hc0 hv_eq
 
+/-- Multiplication by `c` undoes the rescaling `z ↦ z / c` after applying the uniformisation. -/
+private lemma nsmul_rescaledUniformisation (z : W) :
+    c • v z = a.uniformisation.expMap z := by
+  simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+
 /-- Let `v z = expMap (z / c)` for a model `a` and `c ≠ 0`. Then multiplication by `c` sends the
 complex point of `v z` to that of `expMap z`. -/
 private lemma atGeneric_comp_nsmul (z : W) :
     atGeneric v z ≫ (c • 𝟙 y.groupScheme).left = atGeneric a.uniformisation.expMap z := by
-  have hv : c • v z = a.uniformisation.expMap z := by
-    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
-  simp [atGeneric, ← hv, ← Over.comp_left, comp_nsmul]
+  simp [atGeneric, ← nsmul_rescaledUniformisation a hc0 v hv_eq z, ← Over.comp_left, comp_nsmul]
 
 /-- Along the rescaled uniformisation `v z = expMap (z / c)`, the bundle `[c]^* N`
 has the same theta coordinates as `N` along `expMap`. -/
@@ -317,12 +320,10 @@ private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pull
     w.val i (CommRingCat.of (ResidueField O))
       ((specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
         (translation (a.uniformisation.expMap b)).left) = 0 := by
-  have hv (z : W) : c • v z = a.uniformisation.expMap z := by
-    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
   -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `v b`
   have h_point : (a.uniformisation.expMap 0).left ≫ (translation (a.uniformisation.expMap b)).left =
       (v b).left ≫ (c • 𝟙 y.groupScheme).left := by
-    simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
+    simp [nsmul_rescaledUniformisation a hc0 v hv_eq b, ← Over.comp_left, comp_add, comp_nsmul]
   -- `β` reduces to `0` in the residue field
   have h_smul_zero :
       (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
