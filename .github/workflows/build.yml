@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-class-sum-free-dec11]
+    branches: [verify-lean-rename-generic-minor-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "63ca1ae60234c4e34a2a5f1c4cd33c0efffbfcf2"
-            module: "Lib.Adelic.Hecke.ClassSums"
-            path: "src/Lib/Adelic/Hecke/ClassSums.lean"
+          - sha: "894c59f76938b23592f447ad4e3118e633b93f72"
+            module: "Lib.General.LinearAlgebra.MatrixPolynomials"
+            path: "src/Lib/General/LinearAlgebra/MatrixPolynomials.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
