@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-ennreal-scalar-dec11]
+    branches: [verify-lean-embedding-fibre-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "0e1a415ea3c7b90a35404df8f2243f28e95fc007"
-            module: "Lib.General.Measure.IntegralOperators"
-            path: "src/Lib/General/Measure/IntegralOperators.lean"
+          - sha: "a75705911027fc85b893fe2490d5be6ac13868e8"
+            module: "Lib.General.NumberTheory.EmbeddingsAndDifferent"
+            path: "src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
