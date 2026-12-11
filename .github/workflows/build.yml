@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-bessel-character-laws-dec12]
+    branches: [verify-lean-typed-review-revisions-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ccca23fabbb413118823569e3cf76ce042613b0c"
-            module: "New.Spanning.Unfolding.TermStructure New.Spanning.MainTerm.GlobalToLocal"
-            path: "src/New/Spanning/Unfolding/BesselLevelStructure.lean"
+          - sha: "6fc1184b5f8107d25dc73b4e2502e0bc73a8ae2b"
+            module: "Lib.Cohomology.Hodge.DiagonalClass"
+            path: "src/Lib/Cohomology/Hodge/DiagonalClass.lean"
+          - sha: "3c9f49dd7eccb83a48dc46c62a8a4611e2cbc60e"
+            module: "Lib.General.NumberTheory.PadicLimitsValuation"
+            path: "src/Lib/General/NumberTheory/PadicLimitsValuation.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -49,8 +52,8 @@ jobs:
           SOURCE: ${{ matrix.path }}
         run: |
           ulimit -Sn "$(ulimit -Hn)"
-          lake build $MODULE 2>&1 | tee target.log
-          if grep -E 'declaration uses.*sorry' target.log || grep -E 'warning: .*\/(Unfolding/BesselLevelStructure|Unfolding/TermStructure|MainTerm/GlobalToLocal)\.lean:' target.log; then
+          lake build "$MODULE" 2>&1 | tee target.log
+          if grep -E 'declaration uses.*sorry' target.log || grep -F "warning: $SOURCE:" target.log; then
             exit 1
           fi
       - name: Build the project
