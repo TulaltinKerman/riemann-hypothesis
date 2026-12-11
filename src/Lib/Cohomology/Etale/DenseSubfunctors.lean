@@ -575,12 +575,12 @@ lemma hasPartitions_locConstCoeff {Λ : Ab} :
     refine Eq.subst ?_
       (Equiv.ulift.trans ((LocallyConstant.congrLeft spec_sum).trans (restrict ..))).bijective
     ext x
-    all_goals
-      refine congrArg x.down ?_
-      ext
-      -- `primeSpectrumProdHomeo.symm` is `primeSpectrumProd.symm` after unfolding
-      refine (mem_prod ..).trans ?_
-      simp
+    · refine congrArg x.down ?_
+      change comap _ ((primeSpectrumProd B₁.obj B₂.obj).symm (.inl _)) = _
+      rw [primeSpectrumProd_symm_inl, ← comap_comp_apply]
+    · refine congrArg x.down ?_
+      change comap _ ((primeSpectrumProd B₁.obj B₂.obj).symm (.inr _)) = _
+      rw [primeSpectrumProd_symm_inr, ← comap_comp_apply]
 
 end New.Variety
 
