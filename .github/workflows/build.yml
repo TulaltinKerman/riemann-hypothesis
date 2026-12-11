@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-virtual-character-span-dec11]
+    branches: [verify-lean-gauss-linear-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "f158217340d8f6fd33760d8f2948fd49340d6c30"
-            module: "Lib.LocalGL.Shintani.CosetRootChoice"
-            path: "src/Lib/LocalGL/Shintani/CosetRootChoice.lean"
+          - sha: "3d3b53a91874a3f75754e1d3aa6f3449f0f3e080"
+            module: "Lib.General.NumberTheory.GaussValuation"
+            path: "src/Lib/General/NumberTheory/GaussValuation.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
