@@ -1,8 +1,8 @@
-name: Check compatibility of five independent Lean patches
+name: Measure the conjugate embedding fibre refactor
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-five-pr-compatibility-dec12]
+    branches: [measure-conjugate-embedding-fibre-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "65de4a3902e669b4cdaa65fc850dbf37c25fe262"
-            module: "Combined integration build"
-            path: "src/New/Derivatives/FormalGroup/FrobeniusCongruence.lean"
+          - sha: "87101dc5712528687203409a5011a46da0c74347"
+            module: "Lib.General.NumberTheory.EmbeddingsAndDifferent"
+            path: "src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -42,35 +42,34 @@ jobs:
           rc=0
           python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
           case "$rc" in 0|3|4) ;; *) exit "$rc" ;; esac
-      - name: Combine the exact reviewed branch heads on the pinned base
+      - name: Compare heartbeats for the same theorem command
         shell: bash
         env:
-          START: "65de4a3902e669b4cdaa65fc850dbf37c25fe262"
-          HEADS: "894c59f76938b23592f447ad4e3118e633b93f72 87101dc5712528687203409a5011a46da0c74347 ee694834bb9aabfb9919563efac4fa77e11b8616 af42844401227e6d81ca5a1b8c1f1e0290bd5295 697579d0ea80ab518845a5000057897ac7ed55c0"
+          SOURCE: src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean
+          MODULE: Lib.General.NumberTheory.EmbeddingsAndDifferent
         run: |
-          test "$(git rev-parse HEAD)" = "$START"
-          git fetch --no-tags --depth=30 origin $HEADS
-          for commit in $HEADS; do
-            git merge-base --is-ancestor "$START" "$commit"
-            git -c user.name="Lean CI" -c user.email="lean-ci@example.invalid" merge --no-ff --no-edit "$commit"
+          ulimit -Sn "$(ulimit -Hn)"
+          test "$(git rev-parse HEAD)" = "87101dc5712528687203409a5011a46da0c74347"
+          test "$(git diff --name-only refs/ci/cache-baseline HEAD)" = "$SOURCE"
+          git show "refs/ci/cache-baseline:$SOURCE" > "$RUNNER_TEMP/original.lean"
+          cp "$SOURCE" "$RUNNER_TEMP/patch.lean"
+          cat > "$RUNNER_TEMP/instrument.py" <<'PY'
+          from pathlib import Path
+          import sys
+          source = Path(sys.argv[1]).read_text()
+          assert source.startswith("module\n")
+          source = source.replace("module\n", "module\n\nimport Mathlib.Util.CountHeartbeats\n", 1)
+          sig = "@[to_additive]\nlemma prod_embeddings_eq_prod_pairs "
+          assert source.count(sig) == 1
+          declaration = source.index(sig)
+          doc = source.rindex("/--", 0, declaration)
+          assert source[doc:declaration].rstrip().endswith("-/")
+          Path(sys.argv[2]).write_text(source[:doc] + "#count_heartbeats in\n" + source[doc:])
+          PY
+          for variant in original patch; do
+            echo "===== $variant ====="
+            python3 "$RUNNER_TEMP/instrument.py" "$RUNNER_TEMP/$variant.lean" "$SOURCE"
+            lake build "$MODULE" 2>&1 | tee "$RUNNER_TEMP/$variant.log"
+            test "$(grep -cE '^info: .*Used [0-9,]+ heartbeats' "$RUNNER_TEMP/$variant.log")" = 1
+            if grep -F "warning: $SOURCE:" "$RUNNER_TEMP/$variant.log"; then exit 1; fi
           done
-          git diff --check "$START" HEAD
-          git diff --name-only "$START" HEAD | tee combined-files.txt
-          test "$(wc -l < combined-files.txt)" -eq 10
-          test -z "$(grep -Ev '^src/.*\.lean$' combined-files.txt)"
-          git log --format='%H %P %s' -5
-      - name: Build the project
-        shell: bash
-        run: |
-          ulimit -Sn "$(ulimit -Hn)"
-          lake build 2>&1 | tee build.log
-          if grep -E 'declaration uses.*sorry|warning: .*\/(MatrixPolynomials|EmbeddingsAndDifferent|UniversalFamily|IntegralSections|IsogenyIntegrality|InseparableDegree|FrobeniusCongruence|Adeles/Basic|SchwartzBruhat|ChainValuation)\.lean:' build.log; then exit 1; fi
-      - name: Check the axioms of the five theorems
-        shell: bash
-        run: |
-          ulimit -Sn "$(ulimit -Hn)"
-          lake env lean scripts/PrintAxioms.lean 2>&1 | tee axioms.log
-          axioms='depends on axioms: [propext, Classical.choice, Quot.sound]'
-          printf "'%s' $axioms\n" riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re \
-            LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive > expected-axioms.log
-          diff -u expected-axioms.log axioms.log
