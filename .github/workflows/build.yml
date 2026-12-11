@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-continuous-dec11-d]
+    branches: [verify-lean-continuous-dec11-e]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "2673d3a64eb830f86092eebec97bd3c86d203106"
-            module: "Lib.Cohomology.Etale.DenseSubfunctors"
-            path: "src/Lib/Cohomology/Etale/DenseSubfunctors.lean"
+          - sha: "0010361f31ab947c9a1299d96dea7cf1998b2312"
+            module: "Lib.General.Analysis.FourierTransforms"
+            path: "src/Lib/General/Analysis/FourierTransforms.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -25,7 +25,7 @@ jobs:
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin f2af39bde25751934926e8ed4b6b86c9c5bdf3e0:refs/ci/cache-baseline
+          git fetch --no-tags --depth=200 origin 65de4a3902e669b4cdaa65fc850dbf37c25fe262:refs/ci/cache-baseline
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
