@@ -1,8 +1,8 @@
-name: Verify independent Lean proof cleanups
+name: Compare rescaled-uniformisation proof heartbeats
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-rescaled-uniformisation-dec12]
+    branches: [measure-rescaled-uniformisation-heartbeats-dec12]
 permissions:
   contents: read
 jobs:
@@ -53,18 +53,44 @@ jobs:
           if grep -E 'declaration uses.*sorry' target.log || grep -F "warning: $SOURCE:" target.log; then
             exit 1
           fi
-      - name: Build the project
+      - name: Count heartbeats for the exact base and patch
         shell: bash
+        env:
+          SOURCE: ${{ matrix.path }}
         run: |
           ulimit -Sn "$(ulimit -Hn)"
-          lake build 2>&1 | tee build.log
-          if grep -E 'declaration uses.*sorry' build.log; then exit 1; fi
-      - name: Check the axioms of the five theorems
-        shell: bash
-        run: |
-          ulimit -Sn "$(ulimit -Hn)"
-          lake env lean scripts/PrintAxioms.lean 2>&1 | tee axioms.log
-          axioms='depends on axioms: [propext, Classical.choice, Quot.sound]'
-          printf "'%s' $axioms\n" riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re \
-            LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive > expected-axioms.log
-          diff -u expected-axioms.log axioms.log
+          git show "refs/ci/cache-baseline:$SOURCE" > "$RUNNER_TEMP/original.lean"
+          cp "$SOURCE" "$RUNNER_TEMP/patch.lean"
+          cat > "$RUNNER_TEMP/instrument-uniformisation.py" <<'PY'
+          from pathlib import Path
+          import sys
+
+          source = Path(sys.argv[1]).read_text()
+          target = Path(sys.argv[2])
+          assert source.startswith("/-")
+          first_import = source.index("public import ")
+          source = source[:first_import] + "import Mathlib.Util.CountHeartbeats\n" + source[first_import:]
+          names = [
+              "atGeneric_comp_nsmul",
+              "New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pullSections_eq_smul",
+          ]
+          if sys.argv[3] == "patch":
+              names.insert(0, "nsmul_rescaledUniformisation")
+          offset = 0
+          for name in names:
+              sig = f"private lemma {name} "
+              match = source.find(sig, offset)
+              assert match >= 0, name
+              doc = source.rindex("/--", offset, match)
+              assert source[doc:match].rstrip().endswith("-/"), name
+              source = source[:doc] + "#count_heartbeats in\n" + source[doc:]
+              offset = match + len("#count_heartbeats in\n") + len(sig)
+              print(f"{name}: diagnostic starts at line {source.count(chr(10), 0, doc) + 1}")
+          target.write_text(source)
+          PY
+          for variant in original patch; do
+            echo "==== ${variant} ===="
+            python3 "$RUNNER_TEMP/instrument-uniformisation.py" "$RUNNER_TEMP/$variant.lean" "$SOURCE" "$variant"
+            lake env lean "$SOURCE" 2>&1 | tee "$RUNNER_TEMP/$variant.heartbeats"
+            grep -Ei 'heartbeats' "$RUNNER_TEMP/$variant.heartbeats"
+          done
