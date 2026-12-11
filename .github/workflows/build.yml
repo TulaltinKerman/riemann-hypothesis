@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-continuous-dec11-h]
+    branches: [verify-lean-continuous-dec11-i]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "a93c09da43e6e51ee23150c12ad31478f95b0f7d"
-            module: "Lib.Shimura.GoodReduction.TorsionSizes"
-            path: "src/Lib/Shimura/GoodReduction/TorsionSizes.lean"
+          - sha: "2a23f91524cdd52c92f7dfe3662498a9830c3523"
+            module: "Lib.DiscreteSeries.Bruhat.ComplexPlace"
+            path: "src/Lib/DiscreteSeries/Bruhat/ComplexPlace.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
