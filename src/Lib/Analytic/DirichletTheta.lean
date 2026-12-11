@@ -292,9 +292,11 @@ Davenport's Book* (§9.3, proof of Theorem 9.6, (354), p. 158)][strombergsson202
 [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on Davenport's Book*
 (§9.3, proof of Theorem 9.6, after (360), p. 159)][strombergsson2023]. -/
 theorem norm_gaussianThetaSeries_inv (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val)
-    (hχ : χ.IsPrimitive) : ∀ (ht : 0 < t),
+    (hχ : χ.IsPrimitive) (ht : 0 < t) :
     ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) (q * t)⁻¹‖ =
-      ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) t‖ := fun _ ↦ by
+      ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) t‖ := by
+  -- The library symmetry holds without positivity; retain the named hypothesis for callers.
+  clear ht
   simpa only [one_div] using (hχ.norm_gaussianThetaSeries_inv hχ_ne j hχ_parity t).symm
 
 /-- For `χ ≠ 1` of parity `j ∈ {0, 1}` modulo `q` and `t > 0` the sum `∑_{n ≥ 1} χ(n) w(n t)`, with
