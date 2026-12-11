@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-continuous-dec11-e]
+    branches: [verify-lean-continuous-dec11-f]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "0010361f31ab947c9a1299d96dea7cf1998b2312"
-            module: "Lib.General.Analysis.FourierTransforms"
-            path: "src/Lib/General/Analysis/FourierTransforms.lean"
+          - sha: "23a02be61472441914cb1ec229d8d208128f1e0b"
+            module: "Lib.General.Groups.BesselGroups"
+            path: "src/Lib/General/Groups/BesselGroups.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
