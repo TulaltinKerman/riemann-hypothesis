@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-class-sum-free-dec11]
+    branches: [verify-lean-ennreal-scalar-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "63ca1ae60234c4e34a2a5f1c4cd33c0efffbfcf2"
-            module: "Lib.Adelic.Hecke.ClassSums"
-            path: "src/Lib/Adelic/Hecke/ClassSums.lean"
+          - sha: "84b87f4830259bf5ead29902d4d5ddd7d35ce52d"
+            module: "Lib.General.Measure.IntegralOperators"
+            path: "src/Lib/General/Measure/IntegralOperators.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
