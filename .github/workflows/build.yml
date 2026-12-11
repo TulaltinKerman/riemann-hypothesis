@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-embedding-fibre-dec12]
+    branches: [verify-lean-diagonal-permutation-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "87101dc5712528687203409a5011a46da0c74347"
-            module: "Lib.General.NumberTheory.EmbeddingsAndDifferent"
-            path: "src/Lib/General/NumberTheory/EmbeddingsAndDifferent.lean"
+          - sha: "085684266bafcfdd2fd67102a217735482bda9d5"
+            module: "Lib.LocalGL.Iwahori.ParahoricStructure"
+            path: "src/Lib/LocalGL/Iwahori/ParahoricStructure.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
