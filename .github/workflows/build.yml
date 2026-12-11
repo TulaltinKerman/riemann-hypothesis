@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-continuous-dec11-f]
+    branches: [verify-lean-continuous-dec11-g]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "a2f8bc0f53b3c74e60ba533dab402e6aebe903b6"
-            module: "Lib.General.Groups.BesselGroups"
-            path: "src/Lib/General/Groups/BesselGroups.lean"
+          - sha: "20924c9557b391c5743c6938c61991e6c5ef59f0"
+            module: "Lib.General.LinearAlgebra.BlockEmbeddings"
+            path: "src/Lib/General/LinearAlgebra/BlockEmbeddings.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
