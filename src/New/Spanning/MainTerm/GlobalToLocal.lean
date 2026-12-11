@@ -890,10 +890,8 @@ lemma besselOrbitalIntegral_ratToInf_besselU_mul {side : FullOrCut} {u u' : S.G 
           (fun y : InfinitePlace E → 𝔰.G₁ ↦ WithLp.toLp 2 (S.besselFn side y)) (S.ratToInf γ) := by
   let χ : ℂ := S.unipotentChar (S.ratToFin u) * star (S.unipotentChar (S.ratToFin u'))
   have h_inv {x : S.G E} (hx : x ∈ besselU) :
-      S.unipotentChar (S.ratToFin x)⁻¹ = (S.unipotentChar (S.ratToFin x))⁻¹ := by
-    rw [unipotentChar, simpleRootSum_inv _
-      (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hx)),
-      mul_neg, AddChar.map_neg_eq_inv, unipotentChar]
+      S.unipotentChar (S.ratToFin x)⁻¹ = (S.unipotentChar (S.ratToFin x))⁻¹ :=
+    unipotentChar_inv (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hx))
   have h_phase : ‖S.unipotentChar (S.ratToFin u')‖ = 1 := norm_selfDualChar
   have h_kernel (y : InfinitePlace E → 𝔰.G₁) :
       S.besselKernel side (u⁻¹ * γ * u') y = χ • S.besselKernel side γ (S.ratToInf u * y) := by
