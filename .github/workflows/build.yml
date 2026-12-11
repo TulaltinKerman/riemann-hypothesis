@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "44bfe031f9af458b70a187cb4de76f53ff6f69f1"
+          - sha: "b481fc5567cc9c64484e403ddaa91cdb01a4abff"
             module: "Lib.General.NumberTheory.GaussValuation"
             path: "src/Lib/General/NumberTheory/GaussValuation.lean"
     runs-on: ubuntu-latest
