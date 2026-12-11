@@ -78,7 +78,7 @@ jobs:
               names.insert(0, "nsmul_rescaledUniformisation")
           offset = 0
           for name in names:
-              sig = f"private lemma {name} "
+              sig = f"private lemma {name}"
               match = source.find(sig, offset)
               assert match >= 0, name
               doc = source.rindex("/--", offset, match)
