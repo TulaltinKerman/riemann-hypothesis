@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "9e37a4cca48a8d7b4224020a7a03fd0e2aa3c4e1"
+          - sha: "c32fc14d2738397b9c7cd9ead25ae351eb94f671"
             module: "Lib.DiscreteSeries.Character.OpenOrbitIntegral"
             path: "src/Lib/DiscreteSeries/Character/OpenOrbitIntegral.lean"
     runs-on: ubuntu-latest
