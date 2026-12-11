@@ -758,10 +758,31 @@ lemma det_submatrix_realFrameGram_ratToInf (γ : S.G E) (v : InfinitePlace E) {n
     ((realFrameGram (S.ratToInf γ v)).submatrix e e).det =
       (∏ a : n, S.realM v ^ (2 * (𝔰.ϱ - e a)) / S.N : ℝ) *
         Φ v ((S.frameProducts γ).submatrix e e).det := by
-  -- Expand both determinants. By `realFrameGram_ratToInf` each term picks up a power of `S.realM v`
-  -- for every row and for every column, and their product does not depend on the permutation.
-  simp [realFrameGram_ratToInf, det_apply, sq, mul_sum, mul_smul_comm, prod_pow_eq_pow_sum,
-    Equiv.sum_comp _ fun a ↦ 𝔰.ϱ - e a, prod_mul_distrib, pow_mul']
+  -- Factor the row and column scalings into diagonal matrices; put the denominator in the rows.
+  let r (i : n) : ℝ := S.realM v ^ (𝔰.ϱ - e i)
+  let Z : Matrix n n ℂ := ((S.frameProducts γ).submatrix e e).map (Φ v)
+  have h_matrix : (realFrameGram (S.ratToInf γ v)).submatrix e e =
+      diagonal (fun i ↦ ((r i / S.N : ℝ) : ℂ)) * Z *
+        diagonal (fun i ↦ (r i : ℂ)) := by
+    ext i j
+    rw [Matrix.submatrix_apply, realFrameGram_ratToInf, Matrix.mul_diagonal, Matrix.diagonal_mul]
+    simp only [Z, Matrix.map_apply, Matrix.submatrix_apply, Complex.ofReal_mul,
+      Complex.ofReal_div, r]
+    ring
+  have hZ : Z.det = Φ v ((S.frameProducts γ).submatrix e e).det :=
+    ((Φ v).map_det _).symm
+  have h_prod : (∏ i : n, ((r i / S.N : ℝ) : ℂ)) * (∏ i : n, (r i : ℂ)) =
+      ((∏ i : n, S.realM v ^ (2 * (𝔰.ϱ - e i)) / S.N : ℝ) : ℂ) := by
+    rw [← Finset.prod_mul_distrib, Complex.ofReal_prod]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [← Complex.ofReal_mul]
+    congr 1
+    rw [two_mul, pow_add]
+    simp only [r]
+    ring
+  rw [h_matrix, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal, hZ,
+    ← h_prod]
+  ring
 
 /-- The number `unipotentCovolume` is positive. It serves as the covolume of the groups
 `classUnipotent c` in the unipotent group at the infinite places, and does not depend on the
