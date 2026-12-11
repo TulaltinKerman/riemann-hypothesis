@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-three-proof-cleanups-dec10-round2]
+    branches: [verify-lean-continuous-dec11-b]
 permissions:
   contents: read
 jobs:
@@ -12,12 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "ca801d1b44a371e44c07b658ac39db63f4dbfe76"
-            module: "Lib.General.Algebra.FittingIdealsAndLengths"
-            path: "src/Lib/General/Algebra/FittingIdealsAndLengths.lean"
-          - sha: "ec403e1edc2b162cbaa31c88e19b410c31a0cb1d"
-            module: "Lib.Analytic.QuadraticTwist"
-            path: "src/Lib/Analytic/QuadraticTwist.lean"
+          - sha: "b0f37aa7e803dde47afa196a2d4b892942c0b823"
+            module: "New.Congruences.FirstOrder.FittingBlock"
+            path: "src/New/Congruences/FirstOrder/FittingBlock.lean"
+          - sha: "6bf03933127b689b58f68499ff5fd81d1fce2754"
+            module: "Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors"
+            path: "src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean"
+          - sha: "5757f46a06c6433a8e6032bced9e17be201a4672"
+            module: "Lib.General.Geometry.EtaleCharts"
+            path: "src/Lib/General/Geometry/EtaleCharts.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -28,7 +31,7 @@ jobs:
       - name: Prepare the hosted runner
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          git fetch --no-tags --depth=200 origin b658792497a90b549d198a41154a073a0ebd3b08:refs/ci/cache-baseline
+          git fetch --no-tags --depth=200 origin f2af39bde25751934926e8ed4b6b86c9c5bdf3e0:refs/ci/cache-baseline
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
