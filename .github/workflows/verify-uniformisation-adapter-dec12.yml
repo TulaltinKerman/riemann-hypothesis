@@ -1,0 +1,82 @@
+name: Validate the rebased uniformisation identity
+on:
+  push:
+    branches:
+      - verify-lean-uniformisation-adapter-dec12
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      BASE: 28e88a24fbe92ca4e8a24ecf511303a3cd6600c3
+      CANDIDATE: 54ad9d2ad776f0cd2bdc504c694bb0532ef8f1d7
+      TARGET: src/Lib/Shimura/IntegralModel/UniversalFamily.lean
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: 28e88a24fbe92ca4e8a24ecf511303a3cd6600c3
+          fetch-depth: 500
+          persist-credentials: false
+      - name: Set up the pinned Lean toolchain and caches
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          git update-ref refs/ci/cache-baseline "$BASE"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check actual merge compatibility of the other pending heads independently
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/TulaltinKerman/riemann-hypothesis.git "$CANDIDATE" 697579d0ea80ab518845a5000057897ac7ed55c0 b9fff2dd78ca6582c55a218d7ac63a617878ff40 0f077c27144c95b365c7fe3fedf041e044cfe71a
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse "$CANDIDATE^")" = "$BASE"
+          for head in 697579d0ea80ab518845a5000057897ac7ed55c0 b9fff2dd78ca6582c55a218d7ac63a617878ff40 0f077c27144c95b365c7fe3fedf041e044cfe71a; do
+            test -n "$(git merge-base HEAD "$head")"
+            if git -c user.name='Lean CI' -c user.email='lean-ci@example.invalid' merge --no-commit --no-ff "$head"; then
+              printf 'CLEAN %s\n' "$head"
+              git diff --cached --name-only HEAD
+            else
+              printf 'CONFLICT %s\n' "$head"
+              git diff --name-only --diff-filter=U
+              git rev-parse --verify MERGE_HEAD
+            fi
+            git reset --hard "$BASE"
+          done
+      - name: Restore Mathlib, Tau Ceti and project caches
+        shell: bash
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake exe mathlib/cache get
+          python3 scripts/tauceti-cache-get.py
+          rc=0
+          python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
+          case "$rc" in 0|3|4) ;; *) exit "$rc";; esac
+      - name: Build the exact one-file fork adaptation
+        shell: bash
+        run: |
+          test "$(git diff --name-only "$BASE" "$CANDIDATE")" = "$TARGET"
+          git diff --check "$BASE" "$CANDIDATE"
+          git switch --detach "$CANDIDATE"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          ulimit -Sn "$(ulimit -Hn)"
+          lake build 2>&1 | tee "$RUNNER_TEMP/build.log"
+          if grep -F "warning: $TARGET:" "$RUNNER_TEMP/build.log"; then exit 1; fi
+      - name: Compare the axioms of the five main theorems
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Axioms.lean" <<'EOF'
+          import Main
+          #print axioms riemannHypothesis
+          #print axioms riemannZeta_eq_zero_re
+          #print axioms LFunction_ne_zero_of_half_lt_re
+          #print axioms LFunction_eq_zero_re
+          #print axioms LFunction_eq_zero_re_of_isPrimitive
+          EOF
+          lake env lean "$RUNNER_TEMP/Axioms.lean" | tee "$RUNNER_TEMP/axioms.log"
+          for thm in riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive; do
+            grep -Fx "'$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/axioms.log"
+          done
