@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "2673d3a64eb830f86092eebec97bd3c86d203106"
+          - sha: "9a03065feb1afdbbda95fed6ac84b14056a64ae7"
             module: "Lib.Cohomology.Etale.DenseSubfunctors"
             path: "src/Lib/Cohomology/Etale/DenseSubfunctors.lean"
     runs-on: ubuntu-latest
