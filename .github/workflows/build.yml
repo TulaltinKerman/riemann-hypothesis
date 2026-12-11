@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-climbing-monotonicity-dec11]
+    branches: [verify-lean-class-sum-free-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "300f75c937fdcc3fd6fa12a3ea1defe873626cf2"
-            module: "New.Spanning.Unfolding.Climbing"
-            path: "src/New/Spanning/Unfolding/Climbing.lean"
+          - sha: "64e8a02017ae7c2506b4b052a93d3e73449abf60"
+            module: "Lib.Adelic.Hecke.ClassSums"
+            path: "src/Lib/Adelic/Hecke/ClassSums.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
