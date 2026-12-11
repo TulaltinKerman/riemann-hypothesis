@@ -659,12 +659,9 @@ under `S.ratToFin` of the rational points of the unipotent group `U₀ = besselU
 lemma unipotentChar_ratToFin_mul :
     S.unipotentChar (S.ratToFin (u * u')) =
       S.unipotentChar (S.ratToFin u) * S.unipotentChar (S.ratToFin u') := by
-  have h_sum : simpleRootSum (S.ratToFin u * S.ratToFin u') =
-      simpleRootSum (S.ratToFin u) + simpleRootSum (S.ratToFin u') :=
-    simpleRootSum_mul (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu))
-      (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu'))
-  rw [map_mul, unipotentChar, h_sum, mul_add, AddChar.map_add_eq_mul, unipotentChar,
-    unipotentChar]
+  rw [map_mul]
+  exact unipotentChar_mul (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu))
+    (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu'))
 
 /-- The function `ψ_U = S.unipotentChar` is invariant under conjugation in the rational points of
 the unipotent group `U₀`. -/
