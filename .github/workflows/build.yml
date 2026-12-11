@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-continuous-dec11-i]
+    branches: [verify-lean-virtual-character-span-dec11]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "2a23f91524cdd52c92f7dfe3662498a9830c3523"
-            module: "Lib.DiscreteSeries.Bruhat.ComplexPlace"
-            path: "src/Lib/DiscreteSeries/Bruhat/ComplexPlace.lean"
+          - sha: "f158217340d8f6fd33760d8f2948fd49340d6c30"
+            module: "Lib.LocalGL.Shintani.CosetRootChoice"
+            path: "src/Lib/LocalGL/Shintani/CosetRootChoice.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
