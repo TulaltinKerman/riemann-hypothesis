@@ -269,17 +269,21 @@ lemma exists_ellVal_eval_eq_gaussVal (ρ : ℚ≥0) (f : (intQpBar ℓ)[X]) :
 valuation. -/
 lemma gaussVal_X_sub_C (α : intQpBar ℓ) :
     gaussVal ρ (X - C α : (intQpBar ℓ)[X]) = min (ellVal α.val) (ρ : ℝ≥0) := by
+  have h_zero : (X - C α : (intQpBar ℓ)[X]).coeff 0 = -α := by
+    rw [coeff_sub]
+    simp
+  have h_one : ellVal (1 : intQpBar ℓ).val = 0 :=
+    ellVal_eq_zero_iff_isUnit.2 isUnit_one
   refine le_antisymm (le_min ?_ ?_) (le_iInf fun i ↦ ?_)
-  · simpa [coeff_sub, ellVal_neg] using gaussVal_le_coeff (ρ := ρ) (X - C α) 0
+  · have h := gaussVal_le_coeff (ρ := ρ) (X - C α) 0
+    rw [h_zero, ellVal_neg] at h
+    simpa only [Nat.cast_zero, mul_zero, add_zero] using h
   · simpa using gaussVal_le_of_isUnit_coeff (ρ := ρ) (g := X - C α) (d := 1) (by simp)
-  · have h_one : ellVal (1 : intQpBar ℓ).val = 0 :=
-      ellVal_eq_zero_iff_isUnit.2 isUnit_one
-    rcases i with _ | (_ | i)
-    · simpa [coeff_sub, ellVal_neg] using
-        (min_le_left (ellVal α.val) ((ρ : ℝ≥0) : ℝ≥0∞))
-    · simpa [coeff_sub, h_one] using
-        (min_le_right (ellVal α.val) ((ρ : ℝ≥0) : ℝ≥0∞))
-    · simp [coeff_sub, coeff_X, coeff_C, ellVal_zero]
+  · rcases i with _ | (_ | i)
+    · rw [h_zero, ellVal_neg]
+      exact (min_le_left _ _).trans le_self_add
+    · simp [coeff_sub, h_one]
+    · simp [coeff_X, ellVal_zero]
 
 /-- For a prime `ℓ`, a radius `ρ ≥ 0` and a multiset `R` of integral elements (elements of the
 valuation ring `intQpBar ℓ` of ℚ̄_ℓ), the Gauss valuation `gaussVal ρ` of `∏ (Y - α)` is
