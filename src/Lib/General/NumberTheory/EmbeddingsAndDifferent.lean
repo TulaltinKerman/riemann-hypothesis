@@ -234,7 +234,7 @@ lemma prod_embeddings_eq_prod_pairs [IsTotallyComplex E] [NumberField E] [PlaceE
   refine prod_congr rfl fun v _ ↦ ?_
   -- The fibre of the infinite place consists of exactly two conjugate embeddings.
   have h_fibre : univ.filter (fun σ : E →+* ℂ ↦ mk σ = v) = {Φ v, conjugate (Φ v)} := by
-    ext σ
+    refine Finset.ext fun σ ↦ ?_
     simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
     calc
       mk σ = v ↔ mk (Φ v) = mk σ := by rw [mk_Φ]; exact eq_comm
