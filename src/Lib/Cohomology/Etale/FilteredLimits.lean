@@ -543,7 +543,7 @@ lemma exists_isSolutionClosed (φ : B →+* V) :
 is `g b * z`. This is the equation used to descend a divisibility witness. -/
 private lemma isSolution_map_linear_iff (a b : W) (z : V) :
     IsSolution (g ∘ fun k ↦ [a].getD k b) z 4 ↔ g a + g b * z = 0 := by
-  simp [IsSolution, Finset.sum_range_succ, Function.comp_def]
+  simp [IsSolution, Finset.sum_range_succ]
 
 /-- If g : W → V is solution-closed (`New.Variety.Envelope.IsSolutionClosed`), then g x divides
 g y in V exactly when x divides y in W. -/
