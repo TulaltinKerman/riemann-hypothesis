@@ -282,7 +282,12 @@ lemma gaussVal_X_sub_C (α : intQpBar ℓ) :
   · rcases i with _ | (_ | i)
     · rw [h_zero, ellVal_neg]
       exact (min_le_left _ _).trans le_self_add
-    · simp [coeff_sub, h_one]
+    · have h_coeff : (X - C α : (intQpBar ℓ)[X]).coeff 1 = 1 := by
+        rw [coeff_sub]
+        simp
+      rw [h_coeff, h_one]
+      simpa only [Nat.cast_one, mul_one, zero_add] using
+        (min_le_right (ellVal α.val) ((ρ : ℝ≥0) : ℝ≥0∞))
     · simp [coeff_X, ellVal_zero]
 
 /-- For a prime `ℓ`, a radius `ρ ≥ 0` and a multiset `R` of integral elements (elements of the
