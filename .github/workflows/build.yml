@@ -2,7 +2,7 @@ name: Verify independent Lean proof cleanups
 on:
   workflow_dispatch:
   push:
-    branches: [verify-lean-adele-projection-split-dec12]
+    branches: [verify-lean-bessel-character-laws-dec12]
 permissions:
   contents: read
 jobs:
@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - sha: "697579d0ea80ab518845a5000057897ac7ed55c0"
-            module: "Lib.Weil.MixedModel.SchwartzBruhat New.UpperBound.Divisibility.ChainValuation"
-            path: "src/Lib/Weil/MixedModel/SchwartzBruhat.lean"
+          - sha: "ccca23fabbb413118823569e3cf76ce042613b0c"
+            module: "New.Spanning.Unfolding.TermStructure New.Spanning.MainTerm.GlobalToLocal"
+            path: "src/New/Spanning/Unfolding/BesselLevelStructure.lean"
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -50,7 +50,7 @@ jobs:
         run: |
           ulimit -Sn "$(ulimit -Hn)"
           lake build $MODULE 2>&1 | tee target.log
-          if grep -E 'declaration uses.*sorry' target.log || grep -E 'warning: .*\/(Adeles/Basic|MixedModel/SchwartzBruhat|Divisibility/ChainValuation)\.lean:' target.log; then
+          if grep -E 'declaration uses.*sorry' target.log || grep -E 'warning: .*\/(Unfolding/BesselLevelStructure|Unfolding/TermStructure|MainTerm/GlobalToLocal)\.lean:' target.log; then
             exit 1
           fi
       - name: Build the project
