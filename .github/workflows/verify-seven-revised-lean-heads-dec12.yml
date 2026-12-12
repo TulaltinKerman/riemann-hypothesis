@@ -1,0 +1,80 @@
+name: Validate seven revised Lean PR heads together
+on:
+  push:
+    branches:
+      - verify-seven-revised-lean-heads-dec12
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      BASE: e48f00987530d63eccaacc333aaf5675d98a2a6c
+      HEADS: 4afe4326c48ce5085fbe158b42c8d59abee3bcb4 bfb32bd6750e2afd43ca5634a0cf406b7eb1a2f1 ae2dc3f4fa9c24e8b9b9de7977f4abaae116c34d a7c9ad5d9099cd474792547a19cca0661f40114d fd3a102f873194f1f33e86ffd3e10ced35cf0750 ba5ad0ca7404a70ee35961cc3a27b93cf47582a8 b287ac598497ec90ebf7ecd43a2d07f932a3c04a
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: e48f00987530d63eccaacc333aaf5675d98a2a6c
+          fetch-depth: 500
+          persist-credentials: false
+      - name: Set up the pinned Lean toolchain and caches
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          git update-ref refs/ci/cache-baseline "$BASE"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch exact reviewed revisions
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/TulaltinKerman/riemann-hypothesis.git $HEADS
+          test "$(git rev-parse HEAD)" = "$BASE"
+      - name: Restore Mathlib, Tau Ceti and project caches
+        shell: bash
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake exe mathlib/cache get
+          python3 scripts/tauceti-cache-get.py
+          rc=0
+          python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
+          case "$rc" in 0|3|4) ;; *) exit "$rc";; esac
+      - name: Test merge on the pinned main and build all compatible revisions
+        shell: bash
+        run: |
+          count=0
+          for head in $HEADS; do
+            if git -c user.name='Lean CI' -c user.email='lean-ci@example.invalid' merge --no-ff --no-edit "$head"; then
+              echo "MERGED $head"
+              git log -1 --format='TEST_MERGE %H %P'
+              count=$((count + 1))
+            else
+              echo "CONFLICT $head"
+              git diff --name-only --diff-filter=U
+              git merge --abort
+            fi
+          done
+          test "$count" -eq 7
+          git diff --check "$BASE" HEAD
+          printf '%s\n' src/Lib/Adelic/Adeles/Basic.lean src/Lib/Analytic/Primes.lean src/Lib/Cohomology/Etale/FilteredLimits.lean src/Lib/General/Geometry/EtaleCharts.lean src/Lib/General/Groups/BesselGroups.lean src/Lib/General/LinearAlgebra/IntegralLattices.lean src/Lib/Shimura/IntegralModel/UniversalFamily.lean src/Lib/Weil/MixedModel/SchwartzBruhat.lean src/New/UpperBound/Divisibility/ChainValuation.lean > "$RUNNER_TEMP/expected-paths"
+          git diff --name-only "$BASE" HEAD | tee "$RUNNER_TEMP/actual-paths"
+          diff -u "$RUNNER_TEMP/expected-paths" "$RUNNER_TEMP/actual-paths"
+          ulimit -Sn "$(ulimit -Hn)"
+          lake build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Compare the axioms of the five main theorems
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Axioms.lean" <<'EOF'
+          import Main
+          #print axioms riemannHypothesis
+          #print axioms riemannZeta_eq_zero_re
+          #print axioms LFunction_ne_zero_of_half_lt_re
+          #print axioms LFunction_eq_zero_re
+          #print axioms LFunction_eq_zero_re_of_isPrimitive
+          EOF
+          lake env lean "$RUNNER_TEMP/Axioms.lean" | tee "$RUNNER_TEMP/axioms.log"
+          for thm in riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive; do
+            grep -Fx "'$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/axioms.log"
+          done
