@@ -1,0 +1,84 @@
+name: Validate three independent Lean review revisions
+on:
+  push:
+    branches:
+      - verify-three-readability-revisions-dec12
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      BASE: 0f55afaecd0f707e96afff2f0aca9432a5ed2906
+      HEADS: 4afe4326c48ce5085fbe158b42c8d59abee3bcb4 bfb32bd6750e2afd43ca5634a0cf406b7eb1a2f1 a7c9ad5d9099cd474792547a19cca0661f40114d
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: 0f55afaecd0f707e96afff2f0aca9432a5ed2906
+          fetch-depth: 500
+          persist-credentials: false
+      - name: Set up the pinned Lean toolchain and caches
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          git update-ref refs/ci/cache-baseline "$BASE"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch exact reviewed revisions
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/TulaltinKerman/riemann-hypothesis.git $HEADS
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse 4afe4326c48ce5085fbe158b42c8d59abee3bcb4^)" = "6639b9fe7c0856cc1a3f0f674874f393e5d1caa9"
+          test "$(git diff --name-only 6639b9fe7c0856cc1a3f0f674874f393e5d1caa9 4afe4326c48ce5085fbe158b42c8d59abee3bcb4)" = "src/Lib/Cohomology/Etale/FilteredLimits.lean"
+          test "$(git rev-parse bfb32bd6750e2afd43ca5634a0cf406b7eb1a2f1^)" = "5757f46a06c6433a8e6032bced9e17be201a4672"
+          test "$(git diff --name-only 5757f46a06c6433a8e6032bced9e17be201a4672 bfb32bd6750e2afd43ca5634a0cf406b7eb1a2f1)" = "src/Lib/General/Geometry/EtaleCharts.lean"
+          test "$(git rev-parse a7c9ad5d9099cd474792547a19cca0661f40114d^)" = "a2f8bc0f53b3c74e60ba533dab402e6aebe903b6"
+          test "$(git diff --name-only a2f8bc0f53b3c74e60ba533dab402e6aebe903b6 a7c9ad5d9099cd474792547a19cca0661f40114d)" = "src/Lib/General/Groups/BesselGroups.lean"
+      - name: Restore Mathlib, Tau Ceti and project caches
+        shell: bash
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake exe mathlib/cache get
+          python3 scripts/tauceti-cache-get.py
+          rc=0
+          python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
+          case "$rc" in 0|3|4) ;; *) exit "$rc";; esac
+      - name: Test merge on the pinned main and build all compatible revisions
+        shell: bash
+        run: |
+          count=0
+          for head in $HEADS; do
+            if git -c user.name='Lean CI' -c user.email='lean-ci@example.invalid' merge --no-ff --no-edit "$head"; then
+              echo "MERGED $head"
+              git log -1 --format='TEST_MERGE %H %P'
+              count=$((count + 1))
+            else
+              echo "CONFLICT $head"
+              git diff --name-only --diff-filter=U
+              git merge --abort
+            fi
+          done
+          test "$count" -gt 0
+          git diff --check "$BASE" HEAD
+          git diff --name-only "$BASE" HEAD
+          ulimit -Sn "$(ulimit -Hn)"
+          lake build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Compare the axioms of the five main theorems
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Axioms.lean" <<'EOF'
+          import Main
+          #print axioms riemannHypothesis
+          #print axioms riemannZeta_eq_zero_re
+          #print axioms LFunction_ne_zero_of_half_lt_re
+          #print axioms LFunction_eq_zero_re
+          #print axioms LFunction_eq_zero_re_of_isPrimitive
+          EOF
+          lake env lean "$RUNNER_TEMP/Axioms.lean" | tee "$RUNNER_TEMP/axioms.log"
+          for thm in riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive; do
+            grep -Fx "'$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/axioms.log"
+          done
