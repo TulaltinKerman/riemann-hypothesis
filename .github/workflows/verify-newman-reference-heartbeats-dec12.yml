@@ -1,0 +1,70 @@
+name: Compare heartbeats of the Newman reference bound
+on:
+  push:
+    branches:
+      - verify-newman-reference-heartbeats-dec12
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      BASE: 02a0f7f8ebd16e2a30b06faa5029c23ba5b3306f
+      ORIGINAL: 181ad017181eede2089c45081708afd9c9c4a6c8
+      STAGED: ae2dc3f4fa9c24e8b9b9de7977f4abaae116c34d
+      TARGET: src/Lib/Analytic/Primes.lean
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: 02a0f7f8ebd16e2a30b06faa5029c23ba5b3306f
+          fetch-depth: 500
+          persist-credentials: false
+      - name: Set up the pinned Lean toolchain and caches
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          git update-ref refs/ci/cache-baseline "$BASE"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch the reviewed and staged proof sources
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/TulaltinKerman/riemann-hypothesis.git "$ORIGINAL" "$STAGED"
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse "$STAGED^")" = "$ORIGINAL"
+          test "$(git diff --name-only "$ORIGINAL" "$STAGED")" = "$TARGET"
+      - name: Restore Mathlib, Tau Ceti and project caches
+        shell: bash
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake exe mathlib/cache get
+          python3 scripts/tauceti-cache-get.py
+          rc=0
+          python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
+          case "$rc" in 0|3|4) ;; *) exit "$rc";; esac
+      - name: Compare command heartbeats in the same project environment
+        shell: bash
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          for commit in "$BASE" "$ORIGINAL" "$STAGED"; do
+            echo "BENCHMARK $commit"
+            git show "$commit:$TARGET" > "$TARGET"
+            python3 - "$TARGET" <<'PY'
+          import pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          source = path.read_text()
+          source = source.replace("module\n", "module\n\nimport Mathlib.Util.CountHeartbeats\n", 1)
+          markers = ("private lemma New.hasSum_norm_term_reference_line",
+                     "lemma New.norm_le_of_term_le_majorant")
+          assert source.count(markers[1]) == 1
+          for marker in markers:
+              if marker in source:
+                  i = source.rindex("\n/--", 0, source.index(marker)) + 1
+                  source = source[:i] + "#count_heartbeats in\n" + source[i:]
+          path.write_text(source)
+          PY
+            lake build Lib.Analytic.Primes
+          done
