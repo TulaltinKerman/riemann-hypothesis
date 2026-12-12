@@ -540,7 +540,7 @@ lemma exists_isSolutionClosed (φ : B →+* V) :
   simpa [val, hP, eval₂_rename, Function.comp_def] using! Classical.epsilon_spec h_sol
 
 /-- Equation 4 has two coefficients: its constant term is `g a`, and its linear term
-is `g b * z`. This is the equation used to descend a divisibility witness. -/
+is `g b * z`. -/
 private lemma isSolution_map_linear_iff (a b : W) (z : V) :
     IsSolution (g ∘ fun k ↦ [a].getD k b) z 4 ↔ g a + g b * z = 0 := by
   simp [IsSolution, Finset.sum_range_succ]
