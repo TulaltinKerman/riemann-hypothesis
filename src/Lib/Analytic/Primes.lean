@@ -97,7 +97,8 @@ section Circle
 variable {a : ℕ → ℝ} {b : ℕ → ℂ} {F : ℂ → ℂ} {X U C : ℝ}
 
 /-- At the real reference point the terms of the nonnegative Dirichlet series are already
-nonnegative, so taking their norms does not change the sum. -/
+nonnegative, so taking their norms does not change the sum. Since `1 / U` lies inside the disc
+of radius `1 / X` where `‖F‖ ≤ 2`, the sum is at most `2 * U`. -/
 private lemma New.hasSum_norm_term_reference_line (ha : ∀ n : ℕ, 0 ≤ a n)
     (h_series : ∀ z : ℂ, 0 < z.re → LSeriesHasSum (fun n : ℕ ↦ (a n : ℂ)) (1 + z) (F z / z))
     (hF : ∀ z : ℂ, ‖z‖ ≤ X⁻¹ → ‖F z‖ ≤ 2) (hX_pos : 0 < X) (hXU : X ≤ U) :
@@ -112,7 +113,11 @@ private lemma New.hasSum_norm_term_reference_line (ha : ∀ n : ℕ, 0 ≤ a n)
     exact norm_of_nonneg' (mod_cast term_nonneg (mod_cast ha n) (1 + U⁻¹))
   have h_total : (F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)).re ≤ 2 * U := by
     have h_abs : ‖((U⁻¹ : ℝ) : ℂ)‖ = U⁻¹ := by simp [hU_pos.le]
-    grw [re_le_norm, norm_div, hF _ (h_abs.trans_le (inv_anti₀ hX_pos hXU)), h_abs, div_inv_eq_mul]
+    have h_disc : ‖((U⁻¹ : ℝ) : ℂ)‖ ≤ X⁻¹ := h_abs.trans_le (inv_anti₀ hX_pos hXU)
+    calc
+      _ ≤ ‖F (U⁻¹ : ℝ) / (U⁻¹ : ℝ)‖ := re_le_norm _
+      _ = ‖F (U⁻¹ : ℝ)‖ * U := by rw [norm_div, h_abs, div_inv_eq_mul]
+      _ ≤ 2 * U := mul_le_mul_of_nonneg_right (hF _ h_disc) hU_pos.le
   exact ⟨hasSum_re h_norm, h_total⟩
 
 /-- Let `a ≥ 0` have the Dirichlet series `F z / z` at `1 + z` for `0 < re z`, with `‖F‖ ≤ 2` on
