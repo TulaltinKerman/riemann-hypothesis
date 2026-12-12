@@ -1,0 +1,73 @@
+name: Validate direct column-lattice lemma on upstream main
+on:
+  push:
+    branches:
+      - verify-column-lattice-direct-lemma-dec12
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      BASE: 321024bc517b8f4d417c713371cfa5d094422ed6
+      CANDIDATE: 26785c284cbc628067ebf4ae1a24d50d5cb8d5d6
+      TARGET: src/Lib/General/LinearAlgebra/IntegralLattices.lean
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: 321024bc517b8f4d417c713371cfa5d094422ed6
+          fetch-depth: 500
+          persist-credentials: false
+      - name: Set up the pinned Lean toolchain and caches
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          git update-ref refs/ci/cache-baseline "$BASE"
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch and verify the exact candidate
+        shell: bash
+        run: |
+          git fetch --no-tags https://github.com/TulaltinKerman/riemann-hypothesis.git "$CANDIDATE"
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse "$CANDIDATE^")" = "b287ac598497ec90ebf7ecd43a2d07f932a3c04a"
+          test "$(git diff --name-only "$CANDIDATE^" "$CANDIDATE")" = "$TARGET"
+      - name: Restore Mathlib, Tau Ceti and project caches
+        shell: bash
+        run: |
+          ulimit -Sn "$(ulimit -Hn)"
+          lake exe mathlib/cache get
+          python3 scripts/tauceti-cache-get.py
+          rc=0
+          python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || rc=$?
+          case "$rc" in 0|3|4) ;; *) exit "$rc";; esac
+      - name: Test merge the exact revision into the pinned main and build
+        shell: bash
+        run: |
+          git -c user.name='Lean CI' -c user.email='lean-ci@example.invalid' merge --no-ff --no-edit "$CANDIDATE"
+          git log -1 --format='TEST_MERGE %H %P'
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          test "$(git rev-parse HEAD^2)" = "$CANDIDATE"
+          git diff --check "$BASE" HEAD
+          test "$(git diff --name-only "$BASE" HEAD)" = "$TARGET"
+          ulimit -Sn "$(ulimit -Hn)"
+          lake build 2>&1 | tee "$RUNNER_TEMP/build.log"
+          if grep -F "warning: $TARGET:" "$RUNNER_TEMP/build.log"; then exit 1; fi
+      - name: Compare the axioms of the five main theorems
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/Axioms.lean" <<'EOF'
+          import Main
+          #print axioms riemannHypothesis
+          #print axioms riemannZeta_eq_zero_re
+          #print axioms LFunction_ne_zero_of_half_lt_re
+          #print axioms LFunction_eq_zero_re
+          #print axioms LFunction_eq_zero_re_of_isPrimitive
+          EOF
+          lake env lean "$RUNNER_TEMP/Axioms.lean" | tee "$RUNNER_TEMP/axioms.log"
+          for thm in riemannHypothesis riemannZeta_eq_zero_re LFunction_ne_zero_of_half_lt_re LFunction_eq_zero_re LFunction_eq_zero_re_of_isPrimitive; do
+            grep -Fx "'$thm' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/axioms.log"
+          done
