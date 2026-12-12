@@ -311,6 +311,7 @@ function `lev`, then `d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
 lemma conj_mem_unitriangular {lev : n → α} {u d : GL n R} (hd : d.val.BlockTriangular lev)
     (hu : u ∈ unitriangular lev R) :
     d⁻¹ * u * d ∈ unitriangular lev R := by
+  -- Pass to block form, conjugate there, and read the entries of the result.
   have hu_block : u ∈ TauCeti.unitriangularSubgroup lev R :=
     (TauCeti.mem_unitriangularSubgroup lev).2
       (blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j h ↦ hu i j (not_lt.1 h))
