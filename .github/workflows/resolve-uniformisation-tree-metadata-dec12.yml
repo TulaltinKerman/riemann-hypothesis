@@ -1,0 +1,31 @@
+name: Identify the verified uniformisation resolution tree
+on:
+  push:
+    branches:
+      - resolve-uniformisation-tree-metadata-dec12
+permissions:
+  contents: read
+jobs:
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: leanprover-community/riemann-hypothesis
+          ref: c1bf6a8f5195d21067d6510c1537602b7906427f
+          persist-credentials: false
+      - name: Reconstruct the exact verified source tree without publishing it
+        shell: bash
+        run: |
+          target=src/Lib/Shimura/IntegralModel/UniversalFamily.lean
+          adapted=54ad9d2ad776f0cd2bdc504c694bb0532ef8f1d7
+          git fetch --no-tags --depth=1 https://github.com/TulaltinKerman/riemann-hypothesis.git "$adapted"
+          test "$(git rev-parse HEAD)" = c1bf6a8f5195d21067d6510c1537602b7906427f
+          test "$(git rev-parse "HEAD:$target")" = dfcbcdf889f4f9f966dc095575b1900d55b60f5b
+          test "$(git rev-parse "$adapted:$target")" = 4dab09683144fe3b1d963424b0457659fcf17887
+          printf 'BASE_TREE %s\n' "$(git rev-parse 'HEAD^{tree}')"
+          git checkout "$adapted" -- "$target"
+          test "$(git diff --cached --name-only HEAD)" = "$target"
+          git diff --check --cached HEAD
+          printf 'RESOLVED_TREE %s\n' "$(git write-tree)"
