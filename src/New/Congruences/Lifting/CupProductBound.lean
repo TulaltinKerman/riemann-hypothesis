@@ -906,8 +906,8 @@ coordinate `z = k.z` and `τ = [ε^{1/p}] − 1`, ε a system of p-power roots o
 lemma mem_liftIdeal_of_eq_zTau_mul_smul_sub {s : Ainf} (α β : Ainf) (g : k.galMonoid)
     (hf : (f : Ainf) ∈ S.liftIdeal r l i) (h_eq : k.zTau * (s + β * f) = α * (g • f - f)) :
     s ∈ S.liftIdeal r l i := by
-  have h_regular : IsSMulRegular S.trivialLattice.Ambient k.zTau := fun y y' h ↦
-    smul_left_cancel k.zTauUnit (by simpa [zTauUnit_smul] using h)
+  have h_regular : IsSMulRegular S.trivialLattice.Ambient k.zTau :=
+    k.zTauUnit.isSMulRegular _
   -- Division of `g x - x` by `zTau` keeps the exponents.
   have h_div (x : S.extensionLattice.Ambient) (hx : x ∈ S.extensionLattice.stdOrdersPart l i) :
       ∃ y ∈ S.extensionLattice.withOrders i (stdOrders l), k.zTau • y = g • x - x :=
@@ -954,9 +954,8 @@ lemma mem_liftIdeal_of_eq_mul_smul_sub {s : Ainf} (α β : Ainf) (g : k.galMonoi
     (hf : (f : Ainf) ∈ S.liftIdeal r 1 i)
     (h_eq : k.zTau * k.E * (s + β * f) = α * (g • f - f)) :
     s ∈ S.liftIdeal r 1 i := by
-  have h_regular : IsSMulRegular S.trivialLattice.Ambient (k.zTau * k.E) := fun y y' h ↦
-    smul_left_cancel (k.zTauUnit * k.frobEUnit 0)
-      (by simpa only [zTauUnit_mul_frobEUnit_smul] using h)
+  have h_regular : IsSMulRegular S.trivialLattice.Ambient (k.zTau * k.E) :=
+    IsSMulRegular.mul (k.zTauUnit.isSMulRegular _) ((k.frobEUnit 0).isSMulRegular _)
   have h_sum : s + β * f ∈ S.liftIdeal r 1 i :=
     mem_liftIdeal_of_mul_eq_mul_smul_sub α g h_regular (zTau_mul_E_dvd_smul_sub g)
       (fun _ hx ↦ exists_mem_withOrders_stdOrders_one_zTau_mul_E_smul_eq g hx) hf h_eq

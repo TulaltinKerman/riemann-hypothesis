@@ -415,9 +415,8 @@ rational points `stdRatPoints` and the level subgroup `S.sourceLevel` of the fil
 level the stabilisers are trivial, so the class sum of `f` (the sum over the double cosets weighted
 by the inverse orders of the stabilisers) is the plain sum over the classes. -/
 lemma classSum_sourceLevel_eq_sum (f : Gf E 𝔰.κ → ℝ) :
-    classSum stdRatPoints S.sourceLevel f = (∑ c : S.Classes, f c.out : ℝ) := by
-  rw [← finsum_eq_sum_of_fintype]
-  exact finsum_congr fun c ↦ by simp [classAut_eq_bot]
+    classSum stdRatPoints S.sourceLevel f = (∑ c : S.Classes, f c.out : ℝ) :=
+  classSum_eq_sum_of_free S.classAut_eq_bot
 
 /-- The residue field at a chosen place `w` of index `i` has `S.levelPrime i` elements. -/
 lemma card_resField_eq_levelPrime (i : Fin 2) (w : S.chosenPlaces i) :
@@ -604,11 +603,9 @@ lemma PairOccursInColumnsAt.of_le
       PairOccursInColumnsAt P P' μ μ' i.castSucc → PairOccursInColumnsAt P P' μ μ' i.succ)
     (h_start : PairOccursInColumnsAt P P' μ μ' j) (hjl : j ≤ l) :
     PairOccursInColumnsAt P P' μ μ' l := by
-  induction l using Fin.induction with
-  | zero => rwa [Fin.le_zero_iff.1 hjl] at h_start
-  | succ i ih =>
-    obtain rfl | h_lt := hjl.eq_or_lt
-    exacts [h_start, h_step i (ih (le_castSucc_iff.2 h_lt))]
+  have h_mono : Monotone (fun i : Fin (n + 1) ↦ PairOccursInColumnsAt P P' μ μ' i) :=
+    Fin.monotone_iff_le_succ.2 h_step
+  exact h_mono hjl h_start
 
 /-- If every linear form `m` that kills the columns of index below `j` of `P` and `P'` takes the
 same value on `μ` times column `j` of `P` and `μ'` times column `j` of `P'`, then some vector lies

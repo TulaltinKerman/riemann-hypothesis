@@ -472,12 +472,10 @@ lemma leFiberMeasure_dualVector (a : Fin 𝔰.ϱ) :
 convolution of their images in the opposite order. -/
 lemma inv_mconv {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
     (μ ν : Measure G) [SFinite μ] [SFinite ν] : (μ ∗ₘ ν).inv = ν.inv ∗ₘ μ.inv := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  rw [Measure.inv, lintegral_map hf measurable_inv, lintegral_mconv (by fun_prop),
-    lintegral_lintegral_swap (by fun_prop), lintegral_mconv hf]
-  -- Both sides are now double integrals; unfold the two inverted measures.
-  simp (disch := fun_prop) only [Measure.inv, lintegral_map, _root_.mul_inv_rev]
-  rw [lintegral_map (by fun_prop) measurable_inv]
+  simp only [Measure.mconv, Measure.inv_def, Measure.map_prod_map _ _ measurable_inv measurable_inv]
+  rw [← Measure.prod_swap (μ := μ) (ν := ν)]
+  simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, _root_.mul_inv_rev]
+  rfl
 
 /-- The Haar measure of the unitary group of the span of the vectors `x_i`, carried into `G₁` by
 `embedH`, is invariant under inversion. -/

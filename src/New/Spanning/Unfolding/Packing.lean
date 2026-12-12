@@ -178,12 +178,9 @@ lemma frameImage_inr_eq_of_frameProducts_eq {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
   -- vanishes too.
   let w : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ → E := frameShift g a
   have h_dual (i : Fin 𝔰.ϱ) : w (Sum.inr i) = 0 := by
-    cases a using lastCases <;>
-      simpa [w, frameShift, frameGram, Matrix.mul_apply, Matrix.one_apply] using h i.castSucc
+    simpa [w, frameShift, sub_eq_zero, frameProducts_castSucc_apply] using h i.castSucc
   have h_z : w (Sum.inl (Sum.inr ())) = 0 := by
-    cases a using lastCases <;>
-      simpa [w, frameShift, frameGram, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply,
-        sub_eq_zero, S.N_prime.ne_zero] using h (last 𝔰.ϱ)
+    simpa [w, frameShift, sub_eq_zero, frameProducts_top_apply, S.N_prime.ne_zero] using h 𝔰.top
   have h_isotropic : star (w ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (w ∘ Sum.inl) = 0 :=
     ratMiddle_form_frameShift_eq_zero h_dual h_z
   have h_middle : w ∘ Sum.inl = 0 := S.eq_zero_of_ratMiddle_form_eq_zero _ h_z h_isotropic
@@ -223,12 +220,8 @@ frame vectors `e₁, …, e_ϱ, z` are algebraic integers. -/
 lemma termsOver.isIntegral_inl_besselFrame {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
     (hγ : γ ∈ S.termsOver c s c') (a : Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
     IsIntegral ℤ (γ.val (Sum.inl a) (𝔰.besselFrame b)) := by
-  have h_int : (S.translateByClassReps c c' γ).val (Sum.inl a) (𝔰.besselFrame b) ∈ Ô E :=
-    termsOver.isIntMatrix_translateByClassReps hγ (Sum.inl a) (𝔰.besselFrame b)
-  -- The change to the lattice bases of `c` and `c'` keeps this entry.
-  cases b using lastCases <;>
-    simpa [coe_translateByClassReps, classBasis, toBesselH, besselLatticeBasis, Matrix.mul_apply,
-      Matrix.one_apply] using h_int
+  rw [← algebraMap_mem_Ô, ← translateByClassReps_inl_besselFrame (c := c) (c' := c')]
+  exact termsOver.isIntMatrix_translateByClassReps hγ _ _
 
 /-- The scales `S.basisScale v` that normalise the basis at the place `v`
 (`S.realM v ^ (ϱ - a + 1) / √N` on `e_a`, `1 / √N` on `z`) of two frame vectors differ by a factor

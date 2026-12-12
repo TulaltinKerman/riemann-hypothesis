@@ -360,45 +360,33 @@ private lemma gradedLattice_mixedBlock_mul {S : Type*} [CommRing S] [StarRing R]
         gradedLatticeStringBlock s a u = gluedMixedBlock X R s ∧
       (gradedLatticeStringBlock s a u)ᴴ * gradedGramStringBlock s N f *
         gradedLatticeGlueBlock X s π u = (gluedMixedBlock X R s)ᵀ := by
-  by_cases hs : Odd s
-  · simp only [eq_rev_iff_of_odd hs, _root_.mul_inv_rev, Units.val_mul, Units.coe_star_inv,
-      diagonal, hs, ↓reduceIte, mul_one, ← ext_iff, Matrix.mul_apply, conjTranspose_apply,
-      of_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, Sum.forall,
-      Sum.elim_inl, Pi.zero_apply, star_zero, zero_mul, Finset.sum_const_zero, implies_true,
-      Sum.elim_inr, apply_ite star, star_mul', star_star, ite_mul, forall_const, true_and,
-      transpose_of, Function.swap, gradedLatticeGlueBlock, gradedGramStringBlock,
-      gradedLatticeStringBlock, gluedMixedBlock]
-    let m : Fin s := ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩
-    have hm : m.rev = m := ((eq_rev_iff_of_odd hs m).2 rfl).symm
-    dsimp only [m] at hm
-    have h_mid : star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
-        -((π : R) * star (π : R)) * (u : R) = -1 :=
-      star_unitary_mul_inv_star_mul_inv π u
-    have h_mid' : star (u : R) * -((π : R) * star (π : R)) *
-        ((u : R) * ((π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val)) = -1 := by
-      rw [← h_mid]
-      ring
-    refine ⟨fun j ↦ ?_, fun i ↦ ?_⟩
-    · simp only [← Units.coe_star_inv]
-      by_cases hj : j = m
-      · dsimp only [m] at hj; subst hj
-        simp only [↓reduceIte, hm, map_neg, hN, h_mid]
-      · dsimp only [m] at hj
-        have hjr : (⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩ : Fin s) ≠ j.rev :=
-          fun h ↦ hj ((Fin.rev_eq_iff.mp h.symm).trans hm)
-        simp only [hj, hjr, ↓reduceIte, map_zero, mul_zero, zero_mul]
-    · simp only [← Units.coe_star_inv]
-      by_cases hi : i = m
-      · dsimp only [m] at hi; subst hi
-        simp only [↓reduceIte, hm, map_neg, hN, h_mid']
-      · dsimp only [m] at hi
-        have hir : i ≠ (⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩ : Fin s).rev :=
-          fun h ↦ hi (h.trans hm)
-        simp only [hi, hir, ↓reduceIte, map_zero, mul_zero, zero_mul]
-  · simp only [ne_rev_of_not_odd hs, ↓reduceIte, ← ext_iff, Matrix.mul_apply,
-      conjTranspose_apply, of_apply, Sum.forall, Sum.elim_inl, Pi.zero_apply, star_zero,
-      zero_mul, Finset.sum_const_zero, implies_true, Sum.elim_inr, and_self, transpose_of,
-      Function.swap, mul_zero, gradedLatticeGlueBlock, gluedMixedBlock]
+  -- The reversed index is the only possible contribution to the first mixed block.
+  have h : (gradedLatticeGlueBlock X s π u)ᴴ * gradedGramStringBlock s N f *
+      gradedLatticeStringBlock s a u = gluedMixedBlock X R s := by
+    ext i j
+    rw [gradedLatticeStringBlock, Matrix.mul_diagonal, Matrix.mul_apply]
+    simp only [gradedGramStringBlock, of_apply, apply_ite f, map_zero, mul_ite, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, conjTranspose_apply]
+    rcases i with i | i
+    · simp
+    by_cases hj : j = j.rev
+    · have hs : Odd s := by_contra fun hn ↦ ne_rev_of_not_odd hn j hj
+      simp only [Sum.elim_inr, ← hj,
+        ↓reduceIte, hs, mul_one, map_neg, hN, star_mul', _root_.mul_inv_rev, Units.val_mul,
+        star_star, ← Units.coe_star_inv]
+      exact star_unitary_mul_inv_star_mul_inv π u
+    · simp [hj, Ne.symm hj]
+  -- The opposite block is its adjoint, since the string form is hermitian.
+  -- Restrict the graded form to its string. The auxiliary summand can be arbitrary.
+  have hG : (gradedGramStringBlock s N f).IsHermitian :=
+    (isHermitian_map_gradedGram_natCast (N := N) (Equiv.refl ((Unit ⊕ Unit) ⊕ Fin s)) f).submatrix
+      Sum.inr
+  refine ⟨h, ?_⟩
+  have hC : (gluedMixedBlock X R s)ᴴ = (gluedMixedBlock X R s)ᵀ := by
+    ext i j
+    cases j <;> simp [gluedMixedBlock, apply_ite star]
+  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, hG.eq, hC, Matrix.mul_assoc] using
+    congrArg Matrix.conjTranspose h
 
 omit [DecidableEq X] in
 /-- The string block `Dᴴ G D` of `Bᴴ J B` for `New.gradedLatticeBasis`: the unitary factor `u`

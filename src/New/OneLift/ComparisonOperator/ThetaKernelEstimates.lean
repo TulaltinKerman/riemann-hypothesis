@@ -169,14 +169,13 @@ private lemma New.Fock.norm_mul_norm_mulVec_add_le_dilateNormSq {ι : Type} [Fin
         grw [decayConst, ← mul_pow, ← one_le_pow₀ one_le, mul_one]
     _ = _ := by field_simp
 
-/-- Let ι be nonempty, P a complex polynomial with P(cx) = c^d P(x) for real c, v = v_P its Fock
-vector (`polyVector`), σ in U(ε), and y ≠ 0 in ℂ^ι. For natural numbers A ≥ d + |ι| and n,
+/-- Let P be a complex polynomial with P(cx) = c^d P(x) for real c, v = v_P its Fock vector
+(`polyVector`), σ in U(ε), and y ≠ 0 in ℂ^ι. For natural numbers A ≥ d + |ι| and n,
 |⟨v, ϱ(y)ω(σ)v⟩| ≤ (4(A + n))^n |y|^{−2n} ‖σ‖^{|ι| + 2n} ⟨v, v⟩.
 Here ϱ = `realHeisenbergOp` is the Heisenberg action on the Fock space and ω = `realWeil` the Weil
 representation of U(ε), |y| = `‖toLp 2 y‖` is the Euclidean norm, ‖σ‖ the ℓ² operator norm of the
 matrix of σ, and ⟨v, v⟩ is real. -/
 theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [DecidableEq ι]
-    [Nonempty ι]
     {ε : ι → ℤˣ} {P : MvPolynomial ι ℂ} {v : fockSpace ε} {y : ι → ℂ} (σ : USign (n := ι) ε)
     (hv : v = polyVector ε P) {d A n : ℕ}
     (hP : ∀ (c : ℝ) (x : ι → ℂ), eval (c • x) P = c ^ d * eval x P) (hA : d + card ι ≤ A)
@@ -184,6 +183,11 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
     ‖fockInner v (realHeisenbergOp y (realWeil σ v))‖ ≤
       ‖(σ : Matrix ι ι ℂ)‖ ^ (card ι + 2 * n) * (fockInner v v).re * (4 * (A + n)) ^ n *
         ‖toLp 2 y‖⁻¹ ^ (2 * n) := by
+  have hy_ne : y ≠ 0 := by
+    rintro rfl
+    simp at hy
+  obtain ⟨i, -⟩ := Function.ne_iff.mp hy_ne
+  have : Nonempty ι := ⟨i⟩
   -- The coefficient is at most `‖σ‖^|ι| ∫ ‖v x‖ ‖v (σ x + y)‖ dx`. Dilating by `c = √(n/A + 1)`
   -- takes a Gaussian factor out of `v`, which is small at `x` or at `σ x + y`; the rest is bounded
   -- by `2ab ≤ a² + b²`, which does the work of the Cauchy–Schwarz inequality as `a²` and `b²` have
@@ -348,7 +352,7 @@ lemma dataInner_traceChar {𝔪 : Modulus E} (t : Matrix n n' 𝔪.ResidueRing)
       vecToMatrix]
   let y : n' × n → 𝔸 E := finVec (star (idem 𝔪.places • 𝔪.generator⁻¹.val • Subtype.val ∘ tLift))
   let zf : n' × n → 𝔸 E := fun i ↦ (0, (z i).2)
-  have h_zf : finVec (finCoord z) = zf := funext fun i ↦ by simp [finVec, finCoord, zf]
+  have h_zf : finVec (finCoord z) = zf := finVec_finCoord z
   rw [h_zf]
   -- the pairing splits into a real and a finite part; `ϱ y` is unitary and cancels after `rho_swap`
   trans fockInner v (realHeisenbergOp (realCoord z) w) *
@@ -490,13 +494,13 @@ lemma sum_dataInner_traceChar_div_card {𝔪 : Modulus E} (p : G E (homSigns s s
         𝔪.liftFn (traceChar t ∘ vecToMatrix) (finCoord x) *
           (fockInner v (realHeisenbergOp (realCoord x) w) * vacuumFn (finVec (finCoord x))) := by
     simp [x, dataInner_omega_left, omega_rho, rep_apply_apply, dataInner_traceChar, vecAtPoint_move]
-  simp only [h_term, ← sum_mul]
+  simp only [h_term, ← sum_mul, finVec_finCoord]
   by_cases hx : ∀ (i : n') (k : n), α⁻¹.val * (x (i, k)).2 ∈ Ô E
   · -- The sum of the characters `traceChar t` at a matrix vanishes unless the matrix is `0`.
     simp [finCoord, sum_addChar_trace_mul, isPrimitive_primAddChar, ← ext_iff, div_eq_inv_mul,
-      liftFn_apply, traceChar, vecToMatrix, vacuumFn, finVec, hx, h_red, mul_mem, idem_mem_Ô]
+      liftFn_apply, traceChar, vecToMatrix, vacuumFn, hx, h_red, mul_mem, idem_mem_Ô]
   · -- Off the integral vectors the vacuum vanishes.
-    simp [finCoord, vacuumFn, finVec, hx]
+    simp [finCoord, vacuumFn, hx]
 
 /-- Let the characters `a`, `b` of the unitary adeles of `E` (`AutChar`) have weights `γ`, `γ'` at
 the infinite places and tame parts `ψ`, `ψ'` at the finite ones, and let `Ψ` be the average of the
@@ -555,7 +559,7 @@ with Fock vector `v` (`hv`), and let `γ γ' : InfinitePlace E → ℤ`, `u : GI
 `‖σ‖ ^ (dim + 2 * q) * (fockInner v v).re * (4 * (d + dim + q)) ^ q *`
 `∑' y : L, (len y)⁻¹ ^ (2 * q)`, where `dim = Fintype.card (InfinitePlace E × n' × n)` and
 `σ = pairHomInf (u, u')`. -/
-private lemma norm_mean_theta_sub_fockInner_le [Nonempty n] [Nonempty n'] {𝔪 : Modulus E}
+private lemma norm_mean_theta_sub_fockInner_le {𝔪 : Modulus E}
     (p : G E (homSigns s s')) {c : E}
     (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E) {m : ℝ}
     (hm_pos : 0 < m) {q : ℕ}
@@ -789,7 +793,8 @@ lemma eight_mul_card_sq_lt : 8 * card n ^ 2 < 10 * card n ^ 3 := by
 
 variable [DecidableEq n]
 
-/-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weight `v` be
+omit [Nonempty n] in
+/-- For rank `n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weight `v` be
 dominant within each sign block, with gap `300 n_*` between the blocks, `n_* = nStar D`. Let
 `2 ρ = twoRho (-o) ⊤`, with entries `#{j | o i < o j} - #{j | o j < o i}`. Then `l = 2 v + 2 ρ` is a
 doubled Harish-Chandra parameter of gap `500 n³ + 8 n_*`, and its discrete series coefficient
@@ -801,7 +806,7 @@ lemma hasLargeGap_and_dsCoeff_eq_holMinors (h_rank : card n ≤ D.t) (ho : IsPos
     l.HasLargeGap (8 * nStar D) ∧ ∀ g : USign s, l.dsCoeff g = holMinors s v g := by
   have hgap : 500 * card n ^ 3 + 8 * nStar D + card n + 1 < 300 * nStar D := by
     linarith [two_mul_card_pow_three_le_nStar h_rank, Nat.le_self_pow three_ne_zero (card n),
-      Fintype.card_pos (α := n)]
+      D.nStar_pos]
   exact dsCoeff_eq_holMinors ho (8 * nStar D) (300 * nStar D) v hv_dom hv_gap hgap
 
 /-- Let `D` be admissible data, `b = D.b`, `t = D.t`, and let the rank satisfy `1 ≤ n ≤ t`. For an
@@ -842,6 +847,7 @@ omit [Nonempty n] [DecidableEq n] in
 private noncomputable abbrev holMinorsNormSq (s : n → ℤˣ) (u : D.Φ → n → ℤ) : ℝ :=
   ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
 
+omit [Nonempty n] in
 /-- Placewise Harish-Chandra parameters `holMinorsParam s o (u τ)` have large gap `8 * nStar D` and
 their discrete series coefficients agree with `holMinors s (u τ)`. -/
 private lemma hasLargeGap_and_dsCoeff_eq_holMinors_pi (h_rank : card n ≤ D.t)

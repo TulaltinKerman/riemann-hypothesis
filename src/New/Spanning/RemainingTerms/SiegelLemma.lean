@@ -386,10 +386,9 @@ transpose for its complex conjugation. If `x` is a left invertible `κ × t` mat
 `t + s = #κ`, the hermitian orthogonal `ker xᴴ` of its columns has dimension `s`. -/
 lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x : Matrix κ (Fin t) E}
     (hx : HasLeftInv x) : Module.finrank E xᴴ.mulVecLin.ker = s := by
-  have h := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [finrank_range_mulVecLin, rank_conjTranspose_of_field, ← finrank_range_mulVecLin,
-    ← colSpan, ← hx.card_eq_finrank_colSpan, Fintype.card_fin, Module.finrank_pi] at h
-  exact Nat.add_left_cancel (h.trans hts.symm)
+  rw [Matrix.finrank_ker_mulVecLin, rank_conjTranspose_of_field,
+    (x.rank_eq_card_iff_mulVec_injective).2 hx.injective_mulVec, Fintype.card_fin, ← hts,
+    Nat.add_sub_cancel_left]
 
 variable [DecidableEq κ]
 
@@ -406,12 +405,12 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
   refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
   -- Both spaces have codimension equal to the rank of y.
-  have hx := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [← hy, add_comm] at hx
+  have h_rank : finrank E (colSpan y) = finrank E xᴴ.mulVecLin.ker :=
+    congrArg (fun V : Submodule E (κ → E) ↦ finrank E V) hy
   have hB' : IsUnit Bᵀ.det := by simpa using hB
-  simpa only [colSpan, finrank_range_mulVecLin, rank_conjTranspose_of_field,
-    rank_mul_eq_left_of_isUnit_det _ _ hB', Nat.add_left_cancel_iff] using
-    hx.trans (y * Bᵀ)ᴴ.mulVecLin.finrank_range_add_finrank_ker.symm
+  simp only [colSpan, finrank_range_mulVecLin, Matrix.finrank_ker_mulVecLin,
+    rank_conjTranspose_of_field] at h_rank ⊢
+  rw [rank_mul_eq_left_of_isUnit_det _ _ hB', h_rank, Nat.sub_sub_self (rank_le_card_height x)]
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/

@@ -336,6 +336,12 @@ for a finite adelic vector x. -/
 def finVec (x : n → 𝔸f E) (i : n) : (InfinitePlace E → ℂ) × 𝔸f E := ((0, α.val * x i) : 𝔸 E)
 
 omit [Fintype n] [DecidableEq n] in
+/-- Reconstructing an adelic vector from its finite coordinates keeps exactly its finite part. -/
+lemma finVec_finCoord (z : n → 𝔸 E) : finVec (finCoord z) = fun i ↦ (0, (z i).2) := by
+  funext i
+  simp [finVec, finCoord]
+
+omit [Fintype n] [DecidableEq n] in
 @[simp]
 lemma finVec_zero : finVec (0 : n → 𝔸f E) = 0 := by simp [funext_iff, finVec]
 

@@ -95,25 +95,23 @@ lemma exists_elementary_divisors_mod_summand {O E : Type*} [CommRing O] [IsDomai
   have h_right : A = Q * (R * A) + U.val * diagonal t * (P.val * Q) := by
     rw [← Matrix.mul_assoc _ P.val, ← h_smith, Matrix.mul_assoc _ R Q, hR, Matrix.mul_one,
       ← Matrix.mul_assoc, add_sub_cancel]
-  have h_col (j : K) : t j • U.val.col j = (U.val * diagonal t) *ᵥ Pi.single j 1 := by
+  have h_col : (fun j ↦ t j • U.val.col j) = (U.val * diagonal t).col := by
     simp [funext_iff, mul_comm]
-  refine ⟨U, t, fun j hj ↦ ?_, le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)⟩
+  refine ⟨U, t, fun j hj ↦ ?_, ?_⟩
   · have h_zero : R * (U.val * diagonal t) = 0 := by
       simp [h_left, ← Matrix.mul_assoc, Matrix.mul_sub, hR]
-    rw [← smul_eq_zero_iff_right hj, ← mulVec_smul, h_col, mulVec_mulVec, h_zero, zero_mulVec]
+    rw [← smul_eq_zero_iff_right hj, ← mulVec_smul, congrFun h_col j]
+    exact congrFun (congrArg col h_zero) j
+  -- Compare the two images directly using the factorizations above.
+  rw [h_col, ← range_mulVecLin]
+  refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
   · rintro _ ⟨η, rfl⟩
-    have h_sum : (U.val * diagonal t * (P.val * Q)) *ᵥ η =
-        ∑ j : K, ((P.val * Q) *ᵥ η) j • t j • U.val.col j := by
-      rw [← mulVec_mulVec, mulVec_eq_sum]
-      simp [funext_iff]
-    rw [mulVecLin_apply, h_right, add_mulVec, h_sum, ← mulVec_mulVec]
-    exact add_mem_sup ⟨_, rfl⟩ (Submodule.sum_mem _ fun j _ ↦ smul_mem _ _ (subset_span ⟨j, rfl⟩))
-  · rw [span_le]
-    rintro _ ⟨j, rfl⟩
-    let η : E → O := (R * P⁻¹.val) *ᵥ Pi.single j 1
-    have h_diff : t j • U.val.col j = A *ᵥ η - Q *ᵥ (R * A) *ᵥ η := by
-      simp only [h_col, h_left, η, mulVec_mulVec, Matrix.sub_mul, sub_mulVec, Matrix.mul_assoc]
-    exact Set.mem_of_eq_of_mem h_diff (sub_mem (mem_sup_right ⟨η, rfl⟩) (mem_sup_left ⟨_, rfl⟩))
+    rw [mulVecLin_apply, h_right, add_mulVec,
+      ← mulVec_mulVec η (U.val * diagonal t), ← mulVec_mulVec]
+    exact add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
+  · rintro _ ⟨η, rfl⟩
+    simp only [mulVecLin_apply, h_left, ← mulVec_mulVec, sub_mulVec]
+    exact sub_mem (mem_sup_right ⟨_, rfl⟩) (mem_sup_left ⟨_, rfl⟩)
 
 section LinearAlgebra
 

@@ -560,20 +560,16 @@ Then a vector supported on the conjugate of `S` acts on `Ψ` by multiplication w
 lemma schrodingerAct_star_idem_smul (y : n → 𝔸f E) :
     schrodingerAct S (star (idem S) • y) Ψ =
       fun x : n → 𝔸f E ↦ selfDualAddChar E (star y ⬝ᵥ idem S • x) * Ψ x := by
-  -- The exponent is `half * idem S * (2 y* x + star (idem S) y* y)`, that is `idem S * y* x`, as
-  -- `2 * half = 1` and `idem S * star (idem S) = 0`; `Ψ` does not see `star (idem S) • y`.
-  have h_exp (x : n → 𝔸f E) :
-      half * star (star (idem S) • y) ⬝ᵥ idem S • (x + (x + star (idem S) • y)) =
-        star y ⬝ᵥ idem S • x := by
-    simp only [star_smul, star_star, smul_dotProduct, dotProduct_smul, dotProduct_add, smul_eq_mul]
-    linear_combination
-      (half * 2 * (star y ⬝ᵥ x) + half * star (idem S) * (star y ⬝ᵥ y)) * idem_mul_self S +
-        (half * (star y ⬝ᵥ y)) * idem_mul_star hS + (idem S * (star y ⬝ᵥ x)) * two_mul_half (E := E)
-  have h_part (x : n → 𝔸f E) : Ψ (x + star (idem S) • y) = Ψ x := by
-    rw [← hΨ.idem_smul (x + star (idem S) • y), ← hΨ.idem_smul x, smul_add, smul_smul,
-      idem_mul_star hS, zero_smul, add_zero]
+  -- The shift disappears on S, both in the argument of Ψ and in the phase.
   funext x
-  rw [schrodingerAct_apply, h_exp x, h_part x]
+  have h_cut : idem S • (x + star (idem S) • y) = idem S • x := by
+    rw [smul_add, smul_smul, idem_mul_star hS, zero_smul, add_zero]
+  have h_part : Ψ (x + star (idem S) • y) = Ψ x := by
+    rw [← hΨ.idem_smul (x + star (idem S) • y), h_cut, hΨ.idem_smul]
+  have h_pair : star (star (idem S) • y) ⬝ᵥ idem S • x = star y ⬝ᵥ idem S • x := by
+    rw [star_smul, star_star, smul_dotProduct, ← dotProduct_smul, smul_smul, idem_mul_self]
+  rw [schrodingerAct_apply, h_part, smul_add, h_cut, dotProduct_add, h_pair,
+    ← two_mul, ← mul_assoc, mul_comm half, two_mul_half, one_mul]
 
 variable [DecidableEq n]
 

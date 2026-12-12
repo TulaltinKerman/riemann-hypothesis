@@ -225,21 +225,6 @@ theorem abs_det_skew_congruence (e : Matrix n n ℝ ≃ₗ[ℝ] V) (C : Matrix n
   rw [h_factor, map_mul, abs_mul, LinearMap.det_conj T e, det_skew_congruence]
   simp
 
-/-- The determinant of a block lower triangular map `T` of `V × W` is the product of the
-determinants of its diagonal blocks: `A` gives the first component of `T (v, w)` from `v` alone,
-and `B` gives the second component of `T (0, w)`. -/
-theorem Haar.det_eq_mul_of_fst_eq_of_snd_eq [FiniteDimensional ℝ V]
-    {T : End ℝ (V × W)} (A : End ℝ V) (B : End ℝ W)
-    (hA : ∀ v : V × W, (T v).1 = A v.1) (hB : ∀ w : W, (T (0, w)).2 = B w) :
-    T.det = A.det * B.det := by
-  -- In a product basis the matrix of `T` is block lower triangular with diagonal blocks `A`, `B`.
-  let bV := finBasis ℝ V
-  let bW := finBasis ℝ W
-  have h_blocks : toMatrix (bV.prod bW) (bV.prod bW) T = fromBlocks (toMatrix bV bV A) 0
-      (toMatrix bV bW (snd ℝ V W ∘ₗ T ∘ₗ inl ℝ V W)) (toMatrix bW bW B) := by
-    simp [← ext_iff, toMatrix_apply, hA, hB]
-  simp [← det_toMatrix (bV.prod bW), h_blocks]
-
 variable [FiniteDimensional ℝ V]
 
 variable [MeasureSpace V] [BorelSpace V] [(volume (α := V)).IsAddHaarMeasure] [MeasureSpace W]
@@ -324,7 +309,6 @@ almost all points of any parametrisation into the Cayley chart.
 section CompactDualMeasure
 
 open Matrix MeasureTheory Measure Set IsHermitianInvolution Norms.L2Operator ComplexOrder Fintype
-  Haar
 
 section
 
@@ -626,14 +610,6 @@ theorem differentiableAtU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y :=
   (logDerivU_cayleyChart h_det).1
 
-/-- On the domain of the Cayley chart g, the Jacobian of the form Jg⁻¹dg (`New.logDerivU`) in the
-coordinates `New.skewCoords` is the density `New.cayleyDensity`. -/
-theorem abs_det_skewCoords_comp_logDerivU_cayleyChart :
-    |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
-  obtain ⟨-, h_jac⟩ := cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1)
-    (by simp) (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
-  simpa using h_jac
-
 /-- Let S = `New.skewOfReal` y be the skew-hermitian matrix with coordinates y, put X = J⁻¹S/2, and
 assume that `cayleyDenom J y` = 1 − X has nonzero determinant. Then the Cayley chart `cayleyChart J`
 (the element 2(1 − X)⁻¹ − 1 of U(J)) is differentiable at y. Moreover, the linear map
@@ -642,8 +618,9 @@ written in real coordinates, has absolute determinant `cayleyDensity J y` =
 (|det J| · |det(1 − X)|²)^(−N), where N = card n. -/
 theorem abs_det_logDerivU_cayleyChart :
     DifferentiableAtU (cayleyChart J) y ∧
-    |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y :=
-  ⟨differentiableAtU_cayleyChart h_det, abs_det_skewCoords_comp_logDerivU_cayleyChart h_det⟩
+    |(skewCoords ∘ₗ logDerivU (cayleyChart J) y).det| = cayleyDensity J y := by
+  simpa using cayleyChart_jacobian (Φ := cayleyChart J) (a := 1) (b := 1) (ε := 1)
+    (by simp) (.refl ℝ (Matrix n n ℝ)) (hasFDerivAt_id y) h_det (by simp)
 
 end CayleyChartLogDeriv
 
@@ -780,6 +757,24 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
 
 /-! ### Invariance -/
 
+open Haar in
+/-- Almost every scalar rotation gives a Haar integral bound for the transport by φ. -/
+private lemma ae_lintegral_rotate_comp_le_haarU (a b : GL n ℂ) (ε : ℝˣ) (φ : U J ≃ U J')
+    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') (hφ : ∀ g : U J, (φ g : GL n ℂ) = a * g * b) :
+    ∀ᵐ t : ℝ, ∀ f : U J' → ENNReal,
+      (∫⁻ g : U J, f (circleScalar t * φ g)) ≤ ∫⁻ g : U J', f g := by
+  have h_jac (y : Matrix n n ℝ) (hy : (cayleyDenom J y).det ≠ 0) :
+      DifferentiableAtU (φ ∘ cayleyChart J) y ∧
+        |(skewCoords ∘ₗ logDerivU (φ ∘ cayleyChart J) y).det| = cayleyDensity J y := by
+    simpa using cayleyChart_jacobian a b ε hb (.refl ℝ _) (Φ := φ ∘ cayleyChart J)
+      (hasFDerivAt_id y) hy (.of_forall fun q ↦ by simp [hφ])
+  filter_upwards [lintegral_chart_rotate_le (Φ := φ ∘ cayleyChart J) (.refl ℝ (Matrix n n ℝ))
+    (MeasurePreserving.id _) measurableSet_det_cayleyDenom_ne_zero
+    (φ.injective.comp_injOn cayleyChart_injOn) (fun y hy ↦ (h_jac y hy).1)
+    (fun y hy ↦ (h_jac y hy).2)] with t ht f
+  rw [lintegral_eq_cayleyChart (fun g : U J ↦ f (circleScalar t * φ g))]
+  exact ht f
+
 /-- One half of `New.measurePreserving_haarU`. Let J, J' be hermitian involutions, a, b invertible
 matrices and ε a nonzero real number with bᴴ (ε J) b = J', and φ : U(J) → U(J') a bijection of the
 form g ↦ a g b. Then ∫ f ∘ φ over U(J) is at most ∫ f over U(J') for `volume` = `New.haarU`, for
@@ -788,39 +783,15 @@ theorem lintegral_comp_le_haarU (a b : GL n ℂ) (ε : ℝˣ) (φ : U J ≃ U J'
     (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') (hφ : ∀ g : U J, (φ g : GL n ℂ) = a * g * b)
     (f : U J' → ENNReal) :
     ∫⁻ g : U J, f (φ g) ≤ ∫⁻ g : U J', f g := by
-  -- Take `t` good in `lintegral_chart_rotate_le` for the chart `φ ∘ cayleyChart J`, with `-t` good
-  -- for `cayleyChart J'`. Then `∫ f ∘ φ ≤ ∫ f (circleScalar (-t) * ·) ≤ ∫ f`.
-  have h_jac (y : Matrix n n ℝ) (hy : (cayleyDenom J y).det ≠ 0) :
-      DifferentiableAtU (φ ∘ cayleyChart J) y ∧
-        |(skewCoords ∘ₗ logDerivU (φ ∘ cayleyChart J) y).det| = cayleyDensity J y := by
-    simpa using cayleyChart_jacobian a b ε hb (.refl ℝ _) (Φ := φ ∘ cayleyChart J)
-      (hasFDerivAt_id y) hy (.of_forall fun q ↦ by simp [hφ])
-  have h_rot : ∀ᵐ t : ℝ, ∀ f : U J' → ENNReal,
-      ∫⁻ y in {y | (cayleyDenom J y).det ≠ 0},
-          .ofReal (cayleyDensity J y / volU (card n)) * f (circleScalar t * φ (cayleyChart J y)) ≤
-        lintegral volume f :=
-    lintegral_chart_rotate_le (Φ := φ ∘ cayleyChart J) (.refl ℝ (Matrix n n ℝ))
-      (MeasurePreserving.id _) measurableSet_det_cayleyDenom_ne_zero
-      (φ.injective.comp_injOn cayleyChart_injOn) (fun y hy ↦ (h_jac y hy).1)
-      fun y hy ↦ (h_jac y hy).2
-  have h_rot' : ∀ᵐ t : ℝ, ∀ f : U J' → ENNReal,
-      ∫⁻ y in {y | (cayleyDenom J' y).det ≠ 0},
-          .ofReal (cayleyDensity J' y / volU (card n)) * f (circleScalar t * cayleyChart J' y) ≤
-        lintegral volume f :=
-    lintegral_chart_rotate_le (J := J') (.refl ℝ _) (MeasurePreserving.id _)
-      measurableSet_det_cayleyDenom_ne_zero cayleyChart_injOn
-      (fun _ ↦ differentiableAtU_cayleyChart) fun _ ↦ abs_det_skewCoords_comp_logDerivU_cayleyChart
-  obtain ⟨t, ht, ht'⟩ := (h_rot.and ((quasiMeasurePreserving_neg _).ae h_rot')).exists
+  -- Use a good rotation for φ whose inverse is good for the identity.
+  have h_id := ae_lintegral_rotate_comp_le_haarU (J := J') 1 1 1 (Equiv.refl (U J'))
+    (by simp) (by simp)
+  obtain ⟨t, ht, ht'⟩ := ((ae_lintegral_rotate_comp_le_haarU a b ε φ hb hφ).and
+    ((quasiMeasurePreserving_neg _).ae h_id)).exists
   have h_cancel (g : U J') : circleScalar (-t) * (circleScalar t * g) = g :=
     Subtype.ext <| Units.ext <| by simp [circleScalar, Complex.exp_neg]
-  calc ∫⁻ g, f (φ g)
-      = ∫⁻ y in {y | (cayleyDenom J y).det ≠ 0}, .ofReal (cayleyDensity J y / volU (card n)) *
-          f (circleScalar (-t) * (circleScalar t * φ (cayleyChart J y))) := by
-        simp only [lintegral_eq_cayleyChart, h_cancel]
-    _ ≤ ∫⁻ g, f (circleScalar (-t) * g) := ht fun g ↦ f (circleScalar (-t) * g)
-    _ = ∫⁻ y in {y | (cayleyDenom J' y).det ≠ 0}, .ofReal (cayleyDensity J' y / volU (card n)) *
-          f (circleScalar (-t) * cayleyChart J' y) := lintegral_eq_cayleyChart _
-    _ ≤ lintegral volume f := ht' f
+  simpa only [Equiv.refl_apply, h_cancel] using
+    (ht (fun g ↦ f (circleScalar (-t) * g))).trans (ht' f)
 
 /-- Let J, J' be hermitian involutions, a, b invertible matrices and ε a nonzero real number with
 bᴴ (ε J) b = J'. A bijection φ : U(J) → U(J') given by g ↦ a g b carries `New.haarU` J to

@@ -159,13 +159,15 @@ variable {d q}
 
 /-- The prime remainder is the normalized first Riesz sum of its quadratic weights
 after subtracting the logarithmic main term and the constant at infinity. -/
-lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} (hy : 0 < y) :
+lemma primeRemainder_eq_normalized_rieszSum {y : ℝ} :
     (primeRemainder d q y : ℂ) =
       TauCeti.rieszSum (fun n ↦ (lambdaKResidueClass d q n : ℂ)) y / y -
         (φ q : ℂ)⁻¹ * Real.log y - (logDerivMean d q 1).re := by
   have weight (n : ℕ) (hn : n ∈ Icc 1 ⌊y⌋₊) (w : ℂ) :
       w / n - w / n * n / y = w * ((y : ℂ) / n - 1) / y := by
     have hn_pos : 0 < n := (mem_Icc.1 hn).1
+    have hn_le : (n : ℝ) ≤ y := (Nat.le_floor_iff' hn_pos.ne').mp (mem_Icc.1 hn).2
+    have hy : 0 < y := (Nat.cast_pos.mpr hn_pos).trans_le hn_le
     field [hn_pos.ne', hy.ne']
   simpa [primeRemainder, lambdaKSum, TauCeti.rieszSum_def, ← div_eq_inv_mul, sum_div,
     ← sum_sub_distrib] using
@@ -184,7 +186,7 @@ lemma primeRemainder_eq_sum_posPart {A : ℕ} {z : ℝ} (hz_pos : 0 < z) (hz_le 
       lambdaKResidueClass d q n * (1 / n - 1 / z)⁺ - z.log / φ q -
       re (logDerivMean d q 1) := by
   apply Complex.ofReal_injective
-  rw [primeRemainder_eq_normalized_rieszSum hz_pos, TauCeti.rieszSum_eq_sum_max_of_floor_le _ hz_le]
+  rw [primeRemainder_eq_normalized_rieszSum, TauCeti.rieszSum_eq_sum_max_of_floor_le _ hz_le]
   simp only [ofReal_sub, ofReal_div, ofReal_sum, ofReal_mul, ofReal_natCast]
   rw [div_eq_inv_mul (Real.log z : ℂ), sub_left_inj, sub_left_inj, sum_div]
   apply sum_congr rfl
@@ -249,7 +251,7 @@ lemma hasLaplace_primeRemainder (hd : d ≠ 2) (h_cop : q.Coprime d) {s : ℂ} (
       TauCeti.rieszSum a (rexp u) / (rexp u : ℂ) - (φ q : ℂ)⁻¹ * u -
         re (logDerivMean d q 1) := by
     simpa only [Real.log_exp] using primeRemainder_eq_normalized_rieszSum (d := d) (q := q)
-      (Real.exp_pos u)
+      (y := rexp u)
   have h := TauCeti.hasLaplace_normalized_riesz_remainder hs h_series.LSeriesSummable
     (φ q : ℂ)⁻¹ (re (logDerivMean d q 1))
   have hs_ne : s ≠ 0 := ne_zero_of_re_pos (by linarith)

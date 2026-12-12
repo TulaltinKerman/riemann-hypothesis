@@ -317,15 +317,13 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     have : Representation.IsIrreducible V.ρ := (FDRep.simple_iff_isIrreducible V).1 hV
     exact TauCeti.character_mem_irreducibleCharacters V.ρ
   have hΦ_mem : Φ ∈ TauCeti.virtualCharacters ℂ (G ⋊[α] Γ) := by
-    have hsub : ∀ f ∈ virtualChars ℤ (G ⋊[α] Γ),
-        f ∈ TauCeti.virtualCharacters ℂ (G ⋊[α] Γ) := by
-      intro f hf
-      induction hf using Submodule.span_induction with
-      | mem _ h => obtain ⟨V, rfl⟩ := h; exact TauCeti.character_mem_virtualCharacters V
-      | zero => exact zero_mem _
-      | add _ _ _ _ ha hb => exact add_mem ha hb
-      | smul n _ _ h => exact zsmul_mem h n
-    exact hsub Φ hΦ
+    -- Both definitions generate virtual characters from the genuine characters over `ℤ`.
+    have h_span : Submodule.span ℤ {f : (G ⋊[α] Γ) → ℂ | IsChar f} ≤
+        (TauCeti.virtualCharacters ℂ (G ⋊[α] Γ)).toIntSubmodule := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨V, rfl⟩
+      exact TauCeti.character_mem_virtualCharacters V
+    exact h_span hΦ
   let Y' : TauCeti.ClassFunction ℂ G :=
     ⟨Y, TauCeti.ClassFunction.mem_iff.2 hY.isChar.isClassFunction⟩
   let Θ : TauCeti.ClassFunction ℂ (G ⋊[α] Γ) :=

@@ -238,13 +238,20 @@ theorem weightMinors_pos {z : Matrix n n ℂ} (hz : z.PosDef) (w : n → ℤ) : 
   refine finprod_induction _ one_pos (fun _ _ ↦ mul_pos) fun t ↦ ?_
   simp [principalMinor, toSquareBlockProp, toBlock, det_pos, hz, hz.submatrix, apply_ite]
 
-/-- Let `g` in U(diag ε) be positive definite with positive definite block diagonal part `a`, and
-let `μ ≤ v` be integer vectors such that, for an integer `t`, the indices `i` with `μ i < t ≤ v i`
-all have the same sign. Then |Δ_{t≤v}(a)| ≤ |Δ_{t≤μ}(a)| · |Δ_{t≤μ}(g)| · |Δ_{v<t}(g)|, where Δ is
-the principal minor on the indicated indices. -/
+/-- The block diagonal part of a positive definite element of `U(diag ε)` is positive definite. -/
+private lemma blockDiagPart_posDef {g : USign ε} (hg_pos : g.val.val.PosDef) :
+    (blockDiagPart ε g).PosDef := by
+  -- The block diagonal part is the mean of `g` and `g⁻¹`.
+  rw [← hg_pos.isHermitian]
+  simp [blockDiagPart_eq, ← inv_coe_eq_mul_conjTranspose_mul, hg_pos, PosDef.add, PosDef.smul]
+
+/-- Let `g` in U(diag ε) be positive definite with block diagonal part `a`. Let `μ ≤ v` be integer
+vectors such that, for an integer `t`, the indices `i` with `μ i < t ≤ v i` all have the same sign.
+Then |Δ_{t≤v}(a)| ≤ |Δ_{t≤μ}(a)| · |Δ_{t≤μ}(g)| · |Δ_{v<t}(g)|, where Δ is the principal minor on
+the indicated indices. -/
 theorem norm_principalMinor_blockDiagPart_le {μ v : n → ℤ} (h_le : ∀ i : n, μ i ≤ v i) (t : ℤ)
     (h_sign : ∀ i j : n, μ i < t → t ≤ v i → μ j < t → t ≤ v j → ε i = ε j) {g : USign ε}
-    (hg_pos : g.val.val.PosDef) (ha_pos : (blockDiagPart ε g).PosDef) :
+    (hg_pos : g.val.val.PosDef) :
     ‖principalMinor (blockDiagPart ε g) (t ≤ v ·)‖ ≤
       ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖ *
         (‖principalMinor g (t ≤ μ ·)‖ * ‖principalMinor g (v · < t)‖) := by
@@ -256,7 +263,7 @@ theorem norm_principalMinor_blockDiagPart_le {μ v : n → ℤ} (h_le : ∀ i : 
   calc
     _ ≤ ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖ *
           ‖principalMinor (blockDiagPart ε g) (¬p ·)‖ :=
-      fischer_inequality ha_pos.posSemidef _ _ (by grind) (by grind)
+      fischer_inequality (blockDiagPart_posDef hg_pos).posSemidef _ _ (by grind) (by grind)
     _ = ‖principalMinor (blockDiagPart ε g) (t ≤ μ ·)‖ * ‖principalMinor g p‖ := by
       simp [h_block, principalMinor_compl]
     _ ≤ _ := by grw [fischer_inequality hg_pos.posSemidef _ _ (by grind) fun _ ↦ .rfl]
@@ -276,10 +283,7 @@ theorem norm_det_blockDiagPart_pow_le {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc 
   let a : Matrix n n ℂ := blockDiagPart ε g
   let μ : n → ℤ := paramAddRho l
   let v (i : n) : ℤ := μ i + (if True then ↑c else 0)
-  -- `a` is the mean of the positive definite matrices `g` and `g⁻¹`.
-  have ha_pos : (blockDiagPart ε g).PosDef := by
-    rw [← hg_pos.isHermitian]
-    simp [blockDiagPart_eq, ← inv_coe_eq_mul_conjTranspose_mul, hg_pos, PosDef.add, PosDef.smul]
+  have ha_pos : (blockDiagPart ε g).PosDef := blockDiagPart_posDef hg_pos
   suffices ‖weightMinors v a‖ ≤ ‖weightMinors μ a * weightMinors μ g * weightMinors v g⁻¹‖ by
     -- cancel `|m_μ(a)|`, using `m_v = m_μ · det ^ c` and `m_μ(g⁻¹) = m_{-μ}(g) = conj m_μ(g)`
     simpa [a, μ, v, principalMinor_of_forall, ↓weightMinors_add_ite, weightMinors_neg,
@@ -293,7 +297,7 @@ theorem norm_det_blockDiagPart_pow_le {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc 
       ∏ t ∈ Ioc (-B) B, ‖principalMinor a (t ≤ μ ·)‖ *
         (‖principalMinor g (t ≤ μ ·)‖ * ‖principalMinor g (v · < t)‖) := by
     refine prod_le_prod₀ (fun t _ ↦ norm_nonneg _) fun t _ ↦
-      norm_principalMinor_blockDiagPart_le (fun i ↦ by simp [v]) t ?_ hg_pos ha_pos
+      norm_principalMinor_blockDiagPart_le (fun i ↦ by simp [v]) t ?_ hg_pos
     -- Where `μ < t ≤ μ + c` all signs agree, by the gap.
     grind [paramAddRho, HasGap, hg.mono hc]
   -- both sides of the goal are now `(|det a| ^ B)⁻¹` times the two sides of `h_prod`

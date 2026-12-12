@@ -494,12 +494,10 @@ lemma exists_norm_char_semidirect {S : Type*} [Monoid S] (α : Gal(k'/k) →* Mu
   -- The first component of `s ^ i` is the product of the `α (σ ^ l) s.left`, `l < i`, in order.
   have h_pow (i : ℕ) : ∏ l ∈ range i, ν ((α σ ^ l) s.left) = ν (s ^ i).left := by
     subst hs
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      -- the Galois part of `s ^ i` is the `i`-th power of that of `s`
-      have h_right : (s ^ i).right = s.right ^ i := map_pow rightHom s i
-      simp_all [pow_succ, prod_range_succ, ← map_pow]
+    refine prod_range_induction _ (fun j ↦ ν (s ^ j).left) (by simp) i fun j _ ↦ ?_
+    -- The Galois part of `s ^ j` is the `j`-th power of that of `s`.
+    have h_right : (s ^ j).right = s.right ^ j := map_pow rightHom s j
+    simp [pow_succ, h_right]
   -- As `σ` generates the Galois group, `l ↦ σ ^ l` maps `range (orderOf σ)` bijectively onto it.
   calc ϑ s = ∏ τ : Gal(k'/k), ν (α τ s.left) := rfl
     _ = ∏ l ∈ range (orderOf σ), ν ((α σ ^ l) s.left) := by
@@ -780,32 +778,41 @@ private lemma exists_lift_greenCuspidal_add_eq_zero {I : Hall k'}
     simp only [sub_eq_add_neg, Hall.add_apply, Hall.neg_apply, mulMoebius] at h0 ⊢
     linear_combination moebius c * h0
 
+/-- When `K` is algebraically closed, `(greenCuspidal k θ).mulMoebius` has a lift over `ℤ` to
+`Hall k'`, built in positive dimension from `exists_torus_induced_descendsTo`. -/
+private lemma exists_lift_greenCuspidal_mulMoebius [IsAlgClosed K] :
+    ∃ I : Hall k', Lift ℤ (greenCuspidal k θ).mulMoebius I :=
+  Lift.exists_lift_of_descendsTo fun
+    | 0 => ⟨0, zero_mem _,
+        by simp [greenCuspidal_eq_zero_of_dim_lt_one, DescendsTo, DescendsOnCoset, evalGL]⟩
+    | m + 1 =>
+        let ⟨Φ, hΦ, hΦ_desc, _⟩ := exists_torus_induced_descendsTo k k' θ
+          (finrank_extension k (ringChar k) (m + 1)) (AlgHom.liftEquiv k k' _ K IsAlgClosed.lift)
+        ⟨Φ, hΦ.mem_virtualChars, hΦ_desc⟩
+
+omit [Algebra k' K] [IsScalarTower k k' K] in
+/-- Given a lift `I` of `(greenCuspidal k θ).mulMoebius` over `ℤ`, `-greenCuspidal k θ` also has a
+lift over `ℤ` to `Hall k'`. -/
+private lemma exists_lift_neg_greenCuspidal {I : Hall k'}
+    (hI : Lift ℤ (greenCuspidal k θ).mulMoebius I) :
+    ∃ C : Hall k', Lift ℤ (-greenCuspidal k θ) C :=
+  Lift.exists_lift_of_descendsTo fun m ↦ by
+    -- Recursion on the dimension gives liftable `J` agreeing with `-greenCuspidal k θ`
+    -- below `m + 1`.
+    obtain ⟨J, _, hJ, hJ0⟩ := exists_lift_greenCuspidal_add_eq_zero k k' θ hI (m + 1)
+    obtain ⟨Φ, hΦ, hΦ_J, -⟩ := hJ m
+    refine ⟨Φ, hΦ, fun σ hσ s γ hs hγ ↦ (hΦ_J σ hσ s γ hs hγ).trans ?_⟩
+    have h0 := hJ0 (simClassOf (Matrix.toLin' γ.val)) (by simp)
+    simp only [Hall.evalGL, Hall.add_apply, Hall.neg_apply] at h0 ⊢
+    linear_combination h0
+
 /-- For a multiplicative character `θ` of `K`, let `β_θ = New.Hall.brauerLift k θ` send a matrix
 over `k` to the sum of `θ` over the roots of its characteristic polynomial, with multiplicity. Then
 some class function `B : Hall k'` lifts `β_θ` over `ℤ` (`New.Lift`). That is, for each `m` one
 ℤ-combination of characters of `GL_m(k') ⋊ Gal(k'/k)` descends to both. -/
 lemma exists_lift_brauerLift [IsAlgClosed K] : ∃ B : Hall k', Lift ℤ (brauerLift k θ) B := by
-  -- `(greenCuspidal k θ).mulMoebius` has a lift `I` by `exists_torus_induced_descendsTo`.
-  obtain ⟨I, hI⟩ : ∃ I : Hall k', Lift ℤ (greenCuspidal k θ).mulMoebius I :=
-    Lift.exists_lift_of_descendsTo fun
-      | 0 => ⟨0, zero_mem _,
-          by simp [greenCuspidal_eq_zero_of_dim_lt_one, DescendsTo, DescendsOnCoset, evalGL]⟩
-      | m + 1 =>
-          let ⟨Φ, hΦ, hΦ_desc, _⟩ := exists_torus_induced_descendsTo k k' θ
-            (finrank_extension k (ringChar k) (m + 1)) (AlgHom.liftEquiv k k' _ K IsAlgClosed.lift)
-          ⟨Φ, hΦ.mem_virtualChars, hΦ_desc⟩
-  -- Recursion on the dimension: liftable `J` that agree with `-greenCuspidal k θ` below `N`.
-  have h_approx (N : ℕ) : ∃ (J : Hall k) (J' : Hall k'),
-      Lift ℤ J J' ∧ ∀ c : SimClass k, c.dim < N → (greenCuspidal k θ + J : Hall k) c = 0 :=
-    exists_lift_greenCuspidal_add_eq_zero k k' θ hI N
-  obtain ⟨C, hC⟩ : ∃ C : Hall k', Lift ℤ (-greenCuspidal k θ) C :=
-    Lift.exists_lift_of_descendsTo fun m ↦ by
-      obtain ⟨J, _, hJ, hJ0⟩ := h_approx (m + 1)
-      obtain ⟨Φ, hΦ, hΦ_J, -⟩ := hJ m
-      refine ⟨Φ, hΦ, fun σ hσ s γ hs hγ ↦ (hΦ_J σ hσ s γ hs hγ).trans ?_⟩
-      have h0 := hJ0 (simClassOf (Matrix.toLin' γ.val)) (by simp)
-      simp only [Hall.evalGL, Hall.add_apply, Hall.neg_apply] at h0 ⊢
-      linear_combination h0
+  obtain ⟨I, hI⟩ := exists_lift_greenCuspidal_mulMoebius k k' θ
+  obtain ⟨C, hC⟩ := exists_lift_neg_greenCuspidal k k' θ hI
   exact ⟨C * constOne, by
     simpa only [neg_mul, greenCuspidal_mul_constOne, neg_neg] using hC.mul .lift_constOne⟩
 

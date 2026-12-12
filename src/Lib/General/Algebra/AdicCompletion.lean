@@ -467,13 +467,11 @@ lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S]
     exact calc
       g (a n) ≡ g (a (n + n)) [SMOD I ^ n • ⊤] := (a.map I g).property le_add_self
       _ ≡ 0 [SMOD I ^ n • ⊤] := zero.2 (Submodule.mem_comap.1 (h_cont n hβ))
-  -- `e` identifies the completion of `M` with a quotient of that of `F`; `G` is the induced map.
-  let e : (AdicCompletion I F ⧸ LinearMap.ker (AdicCompletion.map I β)) ≃ₗ[AdicCompletion I S]
-      AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
+  -- Descend the completed map of `g` along the surjection on completions.
   let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
-    liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
+    (AdicCompletion.map I β).liftOfSurjective hsurj ⟨AdicCompletion.map I g, hker⟩
   exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
-    simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]⟩
+    simp [G, ← map_of, LinearEquiv.symm_apply_eq]⟩
 
 /-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
 lemma mem_span_pair_smul_top {a b : S} {x : M} :
@@ -734,26 +732,26 @@ open IsHausdorff Submodule
 variable {R R' N M : Type*} [CommRing R] [CommRing R'] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R' M] {π : R} {π' : R'}
 
+private lemma shiftDiff_eq_telescope : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
+  funext x j
+  rw [shiftDiff_apply, TauCeti.telescope_apply]
+
 /-- On a `π`-adically separated module, `(x_j) ↦ (x_j - π • x_{j+1})` is injective. -/
 instance [IsHausdorff (Ideal.span {π}) N] : Fact (shiftDiff N π).Injective := by
-  -- Iterating `step` puts `x m - y m` in `π ^ k N` for every `k`, and `N` is Hausdorff.
-  refine ⟨fun x y h ↦ IsHausdorff.funext (.span {π}) fun k m ↦ (Submodule.Quotient.eq _).mpr ?_⟩
-  have step (j : ℕ) : x j - y j = π • (x (j + 1) - y (j + 1)) := by
-    simpa [shiftDiff, smul_sub, sub_eq_sub_iff_sub_eq_sub] using congrFun h j
-  induction k generalizing m with
-  | zero => simp
-  | succ k ih =>
-    rw [step m, pow_succ', mul_smul]
-    exact smul_mem_smul (mem_span_singleton_self π) (ih (m + 1))
+  -- Every term of a sequence killed by the telescope lies in every power of (π).
+  rw [shiftDiff_eq_telescope]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ funext fun m ↦ ?_⟩
+  refine IsHausdorff.haus (inferInstance : IsHausdorff (Ideal.span {π}) N) _ fun k ↦ ?_
+  rw [TauCeti.eq_sum_range_add_pow_smul_of_telescope_eq hz m k]
+  simpa [SModEq.sub_mem] using
+    smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self π) k)
+      (show z (m + k) ∈ (⊤ : Submodule R N) from trivial)
 
 /-- On a `π`-adically complete module, `(x_j) ↦ (x_j - π • x_{j+1})` is surjective. -/
 instance [IsAdicComplete (Ideal.span {π}) N] : Fact (shiftDiff N π).Surjective := by
   have h_complete : TauCeti.IsDerivedComplete (Ideal.span {π}) N :=
     TauCeti.IsDerivedComplete.of_isAdicComplete
-  have h_shift : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
-    funext x j
-    rw [shiftDiff_apply, TauCeti.telescope_apply]
-  rw [h_shift]
+  rw [shiftDiff_eq_telescope]
   exact ⟨(h_complete.bijective (mem_span_singleton_self π)).surjective⟩
 
 /-- Successive approximation: let `New.shiftDiff`, the operator `(x_j) ↦ (x_j - π • x_{j+1})` on

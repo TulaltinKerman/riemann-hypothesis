@@ -874,12 +874,9 @@ lemma RealPlaceSizes.closedBall_subset_image_commonVectors
   have h_len : ‖star w ⬝ᵥ w‖ ≤ 4⁻¹ := by
     have h_back : Oᴴ *ᵥ w = (t / r) • Oᴴ *ᵥ u := by rw [mulVec_mulVec, hO, one_mulVec]
     have hr_pos : 0 < ‖r‖ := norm_pos_iff.2 hr_ne
-    calc ‖star w ⬝ᵥ w‖ = ‖star (t / r) * (t / r * r)‖ := by
-          rw [h_adj, h_back, star_smul, smul_dotProduct, dotProduct_smul, hr, smul_eq_mul,
-            smul_eq_mul]
-      _ = ‖t‖ ^ 2 / ‖r‖ := by
-          rw [div_mul_cancel₀ t hr_ne, norm_mul, norm_star, norm_div]
-          ring
+    calc ‖star w ⬝ᵥ w‖ = ‖star (t / r) * t‖ := by
+          rw [h_adj, h_back, star_smul, smul_dotProduct, ← h_adj, h_prod, smul_eq_mul]
+      _ = ‖t‖ ^ 2 / ‖r‖ := by rw [norm_mul, norm_star, norm_div, div_mul_eq_mul_div, sq]
       _ ≤ (|√‖r‖| / 2) ^ 2 / ‖r‖ := by gcongr
       _ = 4⁻¹ := by
           rw [div_pow, sq_abs, sq_sqrt hr_pos.le]
