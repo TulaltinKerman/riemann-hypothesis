@@ -729,7 +729,8 @@ restrictions to the two factors. -/
 private lemma tensorHom_eq_of_comp_eq {χ χ' : CommAlgCat.of k (A ⊗[k] B) ⟶ R}
     (h_left : tensorInl ≫ χ = tensorInl ≫ χ') (h_right : tensorInr ≫ χ = tensorInr ≫ χ') :
     χ = χ' :=
-  CommAlgCat.hom_ext (Algebra.TensorProduct.ext (congrArg Hom.hom h_left) (congrArg Hom.hom h_right))
+  CommAlgCat.hom_ext <|
+    Algebra.TensorProduct.ext (congrArg Hom.hom h_left) (congrArg Hom.hom h_right)
 
 omit [IsNoetherianRing k] in
 /-- Let `a` be a chart of `X` and `b` a chart of `Y`. Their points give a point of `X × Y` over
