@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8b8c8cfef2b2d6fac3d64ea82f01bb1e05b7b8c2
+          ref: 00c3a6a3bcde3b833bf59de82842825715547c35
           persist-credentials: false
       - name: Install Lean and fetch baseline history
         run: |
