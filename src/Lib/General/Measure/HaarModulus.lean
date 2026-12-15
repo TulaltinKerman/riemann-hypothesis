@@ -357,16 +357,18 @@ variable {A : Type*} [CommRing A] {R : Subring A} {n : Type*} [Fintype n] [Decid
 
 /-- The determinant of an integral matrix over `R` lies in `R`. -/
 lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ R := by
-  obtain ⟨N, rfl⟩ := hM.exists_integral_lift
-  have h_det : (N.det : A) = (N.map R.subtype).det := R.subtype.map_det N
+  obtain ⟨N, hN⟩ : ∃ N : Matrix n n R, N.map R.subtype = M := hM.exists_integral_lift
+  have h_det : (N.det : A) = M.det :=
+    (R.subtype.map_det N).trans (congrArg Matrix.det hN)
   rw [← h_det]
   exact N.det.property
 
 /-- The adjugate matrix of an integral matrix is integral. -/
 lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
     IsIntMatrix R M.adjugate := by
-  obtain ⟨N, rfl⟩ := hM.exists_integral_lift
-  have h_adj : N.adjugate.map R.subtype = (N.map R.subtype).adjugate := R.subtype.map_adjugate N
+  obtain ⟨N, hN⟩ : ∃ N : Matrix n n R, N.map R.subtype = M := hM.exists_integral_lift
+  have h_adj : N.adjugate.map R.subtype = M.adjugate :=
+    (R.subtype.map_adjugate N).trans (congrArg Matrix.adjugate hN)
   rw [← h_adj]
   exact fun i j ↦ (N.adjugate i j).property
 
