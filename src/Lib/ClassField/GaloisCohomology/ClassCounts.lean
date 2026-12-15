@@ -104,6 +104,7 @@ section Normalised
 
 variable {γ : G} {ζ : R} (hγ : ∀ m : M, ρ γ m = ζ • m) (hζ : IsUnit (ζ - 1))
 include hγ in
+omit [TopologicalSpace G] [TopologicalSpace M] [DiscreteTopology M] in
 /-- At a scalar element, evaluating the coboundary of `m` multiplies `m` by `ζ - 1`. -/
 private lemma coboundary_at_scalar (m : M) : ρ γ m - m = (ζ - 1) • m := by
   rw [hγ, sub_smul, one_smul]
