@@ -357,16 +357,16 @@ variable {A : Type*} [CommRing A] {R : Subring A} {n : Type*} [Fintype n] [Decid
 
 /-- The determinant of an integral matrix over `R` lies in `R`. -/
 lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ R := by
-  let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
-  have h_det : N.det = M.det := R.subtype.map_det N
-  simp [← h_det]
+  obtain ⟨N, rfl⟩ := hM.exists_integral_lift
+  rw [← R.subtype.map_det N]
+  exact N.det.property
 
 /-- The adjugate matrix of an integral matrix is integral. -/
 lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
     IsIntMatrix R M.adjugate := by
-  let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
-  have h_adj : N.adjugate.map R.subtype = M.adjugate := R.subtype.map_adjugate N
-  simp [← h_adj, IsIntMatrix]
+  obtain ⟨N, rfl⟩ := hM.exists_integral_lift
+  rw [← R.subtype.map_adjugate N]
+  exact fun i j ↦ (N.adjugate i j).property
 
 /-! ### The generalised index for an adelic pair -/
 
