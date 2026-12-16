@@ -559,8 +559,8 @@ row stabilizer, and zero elsewhere. -/
 private lemma rowStabilizerDatum_eq_ite (x : Matrix b (a ⊕ b) R) :
     rowStabilizerDatum χ φ w e F x =
       if ∃ Z ∈ rowStabilizer φ w e, Z.val = x.toCols₂ then fullDatum χ F x else 0 := by
-  simp only [rowStabilizerDatum, fullDatum]
-  convert columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF x.toCols₁ x.toCols₂
+  simpa only [rowStabilizerDatum, fullDatum] using
+    columnDatum_mul_ite_eq_ite_mem_rowStabilizer χ φ w e hF x.toCols₁ x.toCols₂
 
 open scoped Classical in
 /-- If `F` is left invariant under `H = rowStabilizer φ w e`, then `twistedTranslate χ A` of
