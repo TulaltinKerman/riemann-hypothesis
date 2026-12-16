@@ -554,8 +554,10 @@ variable [DecidableEq R] {φ : R →+* S} {w : Matrix c b S} {e : r ↪ b} {F : 
 include hF
 
 open scoped Classical in
-/-- The row-stabilizer datum is the full datum on matrices whose second block lies in the
-row stabilizer, and zero elsewhere. -/
+/-- Left invariance of `F` under the row stabilizer lets us drop the inverse action on the
+first block: if `x = (x′ | x″)` and `x″` represents a stabilizer element, then
+`F (x″⁻¹ * x′) = F x′`. Thus the restricted datum agrees with the full datum on this locus
+and vanishes off it. -/
 private lemma rowStabilizerDatum_eq_ite (x : Matrix b (a ⊕ b) R) :
     rowStabilizerDatum χ φ w e F x =
       if ∃ Z ∈ rowStabilizer φ w e, Z.val = x.toCols₂ then fullDatum χ F x else 0 := by
